@@ -48,6 +48,16 @@
       .sort((a, b) => notebook[b].lastWrongAt.localeCompare(notebook[a].lastWrongAt));
   }
 
+  /** Join with the bank for display. Ids no longer in the bank (rebuilt bank) are set aside. */
+  function entries(notebook, byId) {
+    const pick = (ids) => ids.filter((id) => byId[id]).map((id) => ({ id, question: byId[id], entry: notebook[id] }));
+    return {
+      active: pick(activeIds(notebook)),
+      mastered: pick(masteredIds(notebook)),
+      orphans: Object.keys(notebook).filter((id) => !byId[id]),
+    };
+  }
+
   // ---------------------------------------------------------------- persistence
 
   function serialize(notebook) {
@@ -105,7 +115,7 @@
 
   ERP.notebook = {
     MASTERY_STREAK, STORAGE_KEY,
-    recordAnswer, removeEntry, clearAll, activeIds, masteredIds,
+    recordAnswer, removeEntry, clearAll, activeIds, masteredIds, entries,
     serialize, deserialize, load, save,
   };
 })(window.ERP = window.ERP || {});

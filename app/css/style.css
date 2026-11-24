@@ -142,5 +142,18 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .stats dd { margin: 0; font-size: 1.35rem; font-weight: 700; }
 .panel .actions { justify-content: center; }
 
+/* ---- notebook */
+.nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.nb-item {
+  display: flex; gap: .75rem; align-items: flex-start; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: .9rem 1rem; box-shadow: var(--shadow);
+}
+.nb-body { min-width: 0; }
+.nb-stem { margin: 0 0 .3rem; }
+.nb-answer { margin: 0 0 .2rem; color: var(--good); font-weight: 700; }
+.nb-body p:last-child { margin: 0; }
+.mastered > summary { cursor: pointer; font-weight: 700; margin-bottom: .6rem; }
+
 .notice { padding: .7rem .9rem; border-radius: 10px; background: var(--accent-soft); margin-bottom: 1rem; }
 .error { padding: 1rem; border-radius: 10px; background: var(--bad-soft); color: var(--bad); }

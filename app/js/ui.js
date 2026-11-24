@@ -74,12 +74,72 @@
         h("span", { class: "card-title" }, MODULE_LABEL[module]),
         h("span", { class: "card-meta" }, `${counts[module]} 題 · 隨機出題`));
 
+    const nb = ERP.notebook.entries(state.notebook, byId);
     render(
       h("section", { class: "section" },
         h("h2", null, "選擇練習範圍"),
         h("div", { class: "cards" }, moduleCard("配銷"), moduleCard("共同"), moduleCard("all"))),
+      h("section", { class: "section" },
+        h("h2", null, "錯題本"),
+        h("div", { class: "cards" },
+          h("button", { type: "button", class: "card card-accent", "data-nav-notebook": true, onclick: () => go("notebook") },
+            h("span", { class: "card-title" }, `${nb.active.length} 題待複習`),
+            h("span", { class: "card-meta" },
+              `已掌握 ${nb.mastered.length} 題 · 連續答對 ${ERP.notebook.MASTERY_STREAK} 次即移出`)))),
       imageOnly > 0
         ? h("p", { class: "muted small" }, `另有 ${imageOnly} 題需要搭配附圖作答，暫不列入練習。`)
+        : null);
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  }
+
+  function notebookItem(item) {
+    const { id, question: q, entry: e } = item;
+    const status = e.mastered
+      ? "已掌握"
+      : `連續答對 ${e.streak} / ${ERP.notebook.MASTERY_STREAK}`;
+    return h("li", { class: "nb-item", "data-id": id },
+      h("div", { class: "nb-body" },
+        h("div", { class: "tags" },
+          h("span", { class: "tag" }, MODULE_LABEL[q.module]),
+          q.chapter ? h("span", { class: "tag" }, q.chapter) : null),
+        h("p", { class: "nb-stem" }, q.stem),
+        h("p", { class: "nb-answer" }, `正確答案：${q.answer}. ${q.options[q.answer]}`),
+        h("p", { class: "muted small" },
+          `答錯 ${e.wrongCount} 次 · 最後答錯 ${formatDate(e.lastWrongAt)} · ${status}`)),
+      h("button", {
+        type: "button", class: "btn btn-ghost btn-danger", "aria-label": `從錯題本移除：${q.stem}`,
+        onclick: () => removeFromNotebook(id),
+      }, "移除"));
+  }
+
+  function viewNotebook() {
+    const nb = ERP.notebook.entries(state.notebook, byId);
+    const hasAny = nb.active.length + nb.mastered.length > 0;
+    render(
+      h("div", { class: "quiz-bar" },
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("home") }, "← 回首頁"),
+        h("span", null, `待複習 ${nb.active.length} 題 · 已掌握 ${nb.mastered.length} 題`)),
+      h("section", { class: "section" },
+        h("h2", null, "錯題本"),
+        nb.active.length
+          ? h("ol", { class: "nb-list" }, nb.active.map(notebookItem))
+          : h("div", { class: "panel" },
+              h("p", { class: "big" }, "🎉"),
+              h("p", null, "目前沒有錯題"),
+              h("div", { class: "actions" },
+                h("button", { type: "button", class: "btn btn-primary", onclick: () => go("home") }, "去練習")))),
+      nb.mastered.length
+        ? h("details", { class: "section mastered" },
+            h("summary", null, `已掌握（${nb.mastered.length}）`),
+            h("ol", { class: "nb-list" }, nb.mastered.map(notebookItem)))
+        : null,
+      hasAny
+        ? h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn btn-danger", onclick: clearNotebook }, "清空錯題本"))
         : null);
   }
 
@@ -210,9 +270,23 @@
     draw();
   }
 
+  function removeFromNotebook(id) {
+    state.notebook = ERP.notebook.removeEntry(state.notebook, id);
+    persist();
+    draw();
+  }
+
+  function clearNotebook() {
+    if (!window.confirm("確定要清空整個錯題本嗎？此動作無法復原。")) return;
+    state.notebook = ERP.notebook.clearAll();
+    persist();
+    draw();
+  }
+
   function draw() {
     if (state.view === "quiz" && state.session) viewQuiz();
     else if (state.view === "summary" && state.session) viewSummary();
+    else if (state.view === "notebook") viewNotebook();
     else viewHome();
     if (state.notice) {
       root.prepend(h("p", { class: "notice", role: "status" }, state.notice));

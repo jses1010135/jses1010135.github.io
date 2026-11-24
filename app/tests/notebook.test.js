@@ -103,6 +103,22 @@
     eq(N().load(mem), { notebook: nb, reset: false });
   });
 
+  test("notebook: entries joins the bank, split active/mastered, orphans set aside", () => {
+    const byId = window.ERP.bank.index(window.FIXTURE_BANK);
+    const nb = {
+      "q-a1": { wrongCount: 2, streak: 1, lastWrongAt: "2026-11-20T00:00:00.000Z", mastered: false },
+      "q-b1": { wrongCount: 1, streak: 0, lastWrongAt: "2026-11-24T00:00:00.000Z", mastered: false },
+      "q-a2": { wrongCount: 1, streak: 2, lastWrongAt: "2026-11-10T00:00:00.000Z", mastered: true },
+      "q-gone": { wrongCount: 1, streak: 0, lastWrongAt: "2026-11-25T00:00:00.000Z", mastered: false },
+    };
+    const out = N().entries(nb, byId);
+    eq(out.active.map((e) => e.id), ["q-b1", "q-a1"]);
+    eq(out.active[1].question.stem, "配銷一");
+    eq(out.active[1].entry.wrongCount, 2);
+    eq(out.mastered.map((e) => e.id), ["q-a2"]);
+    eq(out.orphans, ["q-gone"]);
+  });
+
   test("notebook: storage that throws degrades to memory-only", () => {
     const broken = { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } };
     eq(N().load(broken), { notebook: {}, reset: false, unavailable: true });

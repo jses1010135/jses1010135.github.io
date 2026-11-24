@@ -44,7 +44,7 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Verify: browser tests, plus a reload check
   - Files: `app/js/notebook.js`, `app/js/ui.js`, `app/tests/test.html`
 
-- [ ] **Task 7: 錯題本 view** (S–M) · deps: T6
+- [x] **Task 7: 錯題本 view** (S–M) · deps: T6
   - Acceptance: shows active 錯題 with answer, wrong count and last-wrong date, and a「已掌握」section. 移除 works per row. 清空 asks for confirmation.
   - Verify: browser tests for remove and clear, plus a manual check
   - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`
