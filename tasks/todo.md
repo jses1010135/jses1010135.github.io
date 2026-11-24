@@ -85,7 +85,7 @@ SPEC success criteria:
 
 Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
 
-- [ ] **Task E1: Exam logic** (S) · deps: none
+- [x] **Task E1: Exam logic** (S) · deps: none
   - Acceptance: `buildPaper` gives exactly 40 配銷 + 10 共同 practicable questions, no repeats, shuffled together, with `shortfall` reported when a module is short. `score` gives points = correct × 2, counts unanswered as wrong, and returns a per-module breakdown that sums to the total; `passed` is true when points ≥ 70. `applyToNotebook` records wrong/unanswered as misses and correct as correct.
   - Verify: `app/tests/test.html` all green (new `exam.test.js`)
   - Files: `app/js/exam.js`, `app/tests/exam.test.js`, `app/tests/test.html`
