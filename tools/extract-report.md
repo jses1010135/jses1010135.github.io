@@ -1,14 +1,14 @@
 # Extraction report
 
-Unique questions in bank: **562**
+Unique questions in bank: **632**
 
 ## Per-file counts
 
 | File | Parsed | Failed |
 |---|---|---|
 | GP2.6-教師手冊-配銷+共同模組202301.xlsx | 80 | 0 |
-| 1.ERP基礎觀念及導入篇.pdf | 0 | 1 |
-| 1.配銷模組課堂測驗題.pdf | 0 | 1 |
+| 1.ERP基礎觀念及導入篇.pdf | 20 | 0 |
+| 1.配銷模組課堂測驗題.pdf | 50 | 0 |
 | 2.共同模組-鼎新GP4(範例試題).pdf | 20 | 0 |
 | 2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf | 50 | 0 |
 | 3.ERP軟體應用-配銷模組(鼎新).pdf | 50 | 0 |
@@ -17,12 +17,8 @@ Unique questions in bank: **562**
 | 4.配銷模組 (1).pdf | 70 | 0 |
 | 5.配銷模組.pdf | 100 | 0 |
 
-## Parse failures (3)
+## Parse failures (1)
 
-- `1.ERP基礎觀念及導入篇.pdf`: table format not supported yet  
-  ``
-- `1.配銷模組課堂測驗題.pdf`: table format not supported yet  
-  ``
 - `3.共同科.pdf#53`: answer missing in source  
   `53. 1-53.查詢時可選擇的查詢條件不包括下列何者？
 (A) &
@@ -30,9 +26,11 @@ Unique questions in bank: **562**
 (C) like
 (D) <>`
 
-## Needs image (13)
+## Needs image (15)
 
 - `q-641f5a59` (GP2.6-教師手冊-配銷+共同模組202301.xlsx#共同-3): 在WF ERP GP系統中，資料欄位呈現孔雀綠色，那麼其顏色意義為何 (如： )
+- `q-641f5a59` (1.ERP基礎觀念及導入篇.pdf#3): 在WF ERP GP系統中，資料欄位呈現孔雀綠色，那麼其顏色意義為何 (如：)
+- `q-09930e58` (1.配銷模組課堂測驗題.pdf#45): 品號變更資料建立時，若欲修改該品號之換算單位相關資料，需透過哪一功能鈕進行修改
 - `q-46eabe5a` (2.共同模組-鼎新GP4(範例試題).pdf#3): 在 WF ERP GP 系統中，資料欄位呈現孔雀綠色，那麼其顏色意義為何？（請參閱附圖作答）
 - `q-a1d4d056` (2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#6): 在「訂單轉採購單複製作業」時，如附圖需求日計算方式依「前置天數推算」，其中的前置天數該在下列哪一個基本資料設定？（請參閱
 - `q-21891308` (2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#34): 在執行「廠商交貨/品質評等作業」後，如圖以下哪一作業無法表示出評等結果？（請參閱附圖作答）

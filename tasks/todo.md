@@ -14,9 +14,10 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Verify: pytest, plus the counts in the report
   - Files: `tools/extract.py`, `tools/tests/test_pdf_answer_blocks.py`, `tools/tests/fixtures/*.txt`
 
-- [ ] **Task 3: PDF table parser** (M, riskiest) · deps: T1
+- [x] **Task 3: PDF table parser** (M, riskiest) · deps: T1
   - Acceptance: every row in the two table PDFs either parses into a valid question or is listed in the report. None is silently lost.
   - Verify: pytest with table fixtures, plus 5 rows checked by hand against the PDF
+  - Outcome: cells are rebuilt from PDF geometry. Columns come from the header cell boxes; rows come from the vertically centered 序 numbers and snap to clip boxes; text overflowing a clipped cell is attributed to that cell. 20 + 50 rows, 0 failures.
   - Files: `tools/extract.py`, `tools/tests/test_pdf_table.py`, `tools/tests/fixtures/*.txt`
 
 - [ ] **Task 4: Normalize, dedupe, resolve conflicts, overrides and report** (M) · deps: T1–T3

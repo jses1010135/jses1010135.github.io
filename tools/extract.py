@@ -12,6 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 LETTERS = ("A", "B", "C", "D")
 MODULES = ("配銷", "共同")
@@ -262,15 +263,216 @@ def parse_answer_blocks(text: str, name: str, module: str) -> tuple[list[Questio
     return questions, failures
 
 
-def parse_table(text: str, name: str, module: str) -> tuple[list[Question], list[Failure]]:
-    return [], [Failure(name, "table format not supported yet")]  # Task 3
+# ---------------------------------------------------------------- PDF: table layout
+#
+# Two source files are Word tables printed to PDF. Plain text extraction merges the
+# cells of a row, and option text itself contains spaces and wraps, so cells are
+# rebuilt from coordinates instead:
+#   * columns: the header row's 8 cell boxes (clip rectangles drawn for every header cell);
+#   * rows:    the 序 number is vertically centered in every row and rows are contiguous,
+#              so starting from the header's bottom edge, each row's bottom edge is
+#              2 * (its 序 center) - (its top edge). Other cells may be centered or
+#              top-aligned, even within one row, which is why they are not used.
+#   Clip boxes drawn for some body cells are exact edges; computed edges snap to them.
+
+class Box(NamedTuple):
+    x0: float
+    y0: float         # bottom
+    x1: float
+    y1: float         # top
+
+
+class Fragment(NamedTuple):
+    x: float
+    y: float          # baseline, PDF space: larger y is higher on the page
+    text: str
+    size: float
+    clip: Box | None = None   # cell-sized clip rectangle the text was drawn under
+
+
+TABLE_COLUMNS = ("seq", "chapter", "stem", "A", "B", "C", "D", "ans")
+_MIN_MARGIN = 1.0   # a text line's visual center must sit this far inside its row band
+_SNAP = 1.5         # snap a computed row edge to a clip-box edge this close
+
+
+def page_fragments(page) -> list[Fragment]:
+    """Text runs with position, size and the cell-sized clip rectangle in force.
+
+    Word clips a cell whose text overflows; the overflow is invisible on paper but
+    still extracted, so it must be attributed to the clipped cell, not to where it lies."""
+    width, height = float(page.mediabox.width), float(page.mediabox.height)
+    frags: list[Fragment] = []
+    state = {"clip": None, "rect": None, "stack": []}
+
+    def before(op, args, cm, _tm):
+        if op == b"q":
+            state["stack"].append(state["clip"])
+        elif op == b"Q" and state["stack"]:
+            state["clip"] = state["stack"].pop()
+        elif op == b"re":
+            state["rect"] = _transform_rect([float(v) for v in args], cm)
+        elif op in (b"W", b"W*") and state["rect"] is not None:
+            box = state["rect"]
+            if box.x1 - box.x0 < width / 2 and box.y1 - box.y0 < height / 2:
+                state["clip"] = box  # page- and table-sized clips say nothing about cells
+
+    def visit(text, cm, tm, _font, size):
+        if text.strip():
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            frags.append(Fragment(x, y, text, abs(size * tm[0] * cm[0]) or size, state["clip"]))
+
+    page.extract_text(visitor_operand_before=before, visitor_text=visit)
+    return frags
+
+
+def _transform_rect(rect, m) -> Box:
+    x, y, w, h = rect
+    pts = [(px * m[0] + py * m[2] + m[4], px * m[1] + py * m[3] + m[5]) for px, py in ((x, y), (x + w, y + h))]
+    x0, x1 = sorted(p[0] for p in pts)
+    y0, y1 = sorted(p[1] for p in pts)
+    return Box(round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2))
+
+
+def _mul(a, b):
+    """Compose 2D affine matrices [a b c d e f] (PDF convention: a then b)."""
+    return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
+            a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+            a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]]
+
+
+def page_boxes(reader, page) -> list[Box]:
+    """Rectangles (the PDF "re" operator) in page space, excluding page- and table-sized ones."""
+    from pypdf.generic import ContentStream
+
+    width, height = float(page.mediabox.width), float(page.mediabox.height)
+    ctm, stack, boxes = [1, 0, 0, 1, 0, 0], [], set()
+    for operands, op in ContentStream(page.get_contents(), reader).operations:
+        if op == b"q":
+            stack.append(ctm)
+        elif op == b"Q" and stack:
+            ctm = stack.pop()
+        elif op == b"cm":
+            ctm = _mul([float(v) for v in operands], ctm)
+        elif op == b"re":
+            b = _transform_rect([float(v) for v in operands], ctm)
+            if 3 < b.x1 - b.x0 < width / 2 and 3 < b.y1 - b.y0 < height / 2:
+                boxes.add(b)
+    return sorted(boxes)
+
+
+def _join_fragments(frags: list[Fragment]) -> str:
+    out = ""
+    for f in sorted(frags, key=lambda f: f.x):
+        t = f.text.strip()
+        if out and t and out[-1].isascii() and out[-1].isalnum() and t[0].isascii() and t[0].isalnum():
+            out += " "  # separate text runs of Latin words: "Extend" "Requirement"
+        out += t
+    return out
+
+
+def _cell_text(frags: list[Fragment]) -> str:
+    """Group a cell's fragments into lines (top-down) and join them."""
+    lines: list[list[Fragment]] = []
+    for f in sorted(frags, key=lambda f: -f.y):
+        if lines and abs(lines[-1][0].y - f.y) < 1.5:
+            lines[-1].append(f)
+        else:
+            lines.append([f])
+    return join_lines(_join_fragments(ln) for ln in lines)
+
+
+def _header_columns(header_boxes: list[Box]) -> list[Box] | None:
+    """One box per column, left to right (clip and fill rects may duplicate a cell)."""
+    columns: list[Box] = []
+    for b in sorted(header_boxes, key=lambda b: b.x0):
+        if columns and abs(columns[-1].x0 - b.x0) < 1.5:
+            continue
+        columns.append(b)
+    return columns if len(columns) == len(TABLE_COLUMNS) else None
+
+
+def parse_table_fragments(frags: list[Fragment], boxes: list[Box], name: str, module: str, page: int):
+    page_src = f"{name}#p{page}"
+    seq_marks = [f for f in frags if f.text.strip() == "序"]
+    if not seq_marks:
+        return [], [Failure(page_src, "table header not found")]
+    header = max(seq_marks, key=lambda f: f.y)
+    columns = _header_columns([b for b in boxes if b.y0 < header.y < b.y1])
+    if columns is None:
+        return [], [Failure(page_src, "table header boxes not found")]
+    head_top, head_bottom = max(b.y1 for b in columns), min(b.y0 for b in columns)
+    center_ratio = ((head_top + head_bottom) / 2 - header.y) / header.size  # baseline -> center
+
+    def center(f: Fragment) -> float:
+        return f.y + center_ratio * f.size
+
+    def column_of(f: Fragment) -> str | None:
+        for col, b in zip(TABLE_COLUMNS, columns):
+            if b.x0 - 1 <= f.x < b.x1:
+                return col
+        return None
+
+    body = [f for f in frags if center(f) < head_bottom]
+    seqs = sorted((f for f in body if column_of(f) == "seq" and f.text.strip().isdigit()),
+                  key=lambda f: -f.y)
+    edges = sorted({e for b in boxes if b.y1 <= head_bottom + 0.5 for e in (b.y0, b.y1)})
+    bounds = [head_bottom]
+    for s in seqs:
+        edge = 2 * center(s) - bounds[-1]
+        near = [e for e in edges if abs(e - edge) <= _SNAP]
+        bounds.append(min(near, key=lambda e: abs(e - edge)) if near else edge)
+
+    rows = [{c: [] for c in TABLE_COLUMNS} for _ in seqs]
+    close = [False] * len(seqs)
+    for f in body:
+        col = column_of(f)
+        # Text under a cell clip belongs to that cell, even where it overflows below it.
+        yc = (f.clip.y0 + f.clip.y1) / 2 if f.clip and f.clip.y1 <= head_bottom + 0.5 else center(f)
+        if col is None or yc <= bounds[-1]:
+            continue  # outside the table, e.g. a page footer
+        k = next(i for i in range(len(seqs)) if bounds[i + 1] < yc)
+        rows[k][col].append(f)
+        if min(bounds[k] - yc, yc - bounds[k + 1]) < _MIN_MARGIN:
+            close[k] = True
+
+    questions: list[Question] = []
+    failures: list[Failure] = []
+    for k, s in enumerate(seqs):
+        text = {c: _cell_text(rows[k][c]) for c in TABLE_COLUMNS}
+        source = f"{name}#{s.text.strip()}"
+        raw = " | ".join(text[c] for c in TABLE_COLUMNS)
+        if close[k]:
+            failures.append(Failure(source, "text too close to a row edge", raw))
+            continue
+        options = {letter: text[letter] for letter in LETTERS}
+        q = Question(module=module, chapter=text["chapter"] or None, stem=text["stem"],
+                     options=options, answer=text["ans"].upper(), sources=[source],
+                     needs_image=needs_image(text["stem"]) or len(set(options.values())) == 1)
+        _accept(q, raw, questions, failures)
+    return questions, failures
+
+
+def parse_table_pdf(path) -> tuple[list[Question], list[Failure]]:
+    import pypdf
+
+    path = Path(path)
+    reader = pypdf.PdfReader(str(path))
+    questions, failures = [], []
+    for i, page in enumerate(reader.pages, start=1):
+        qs, fs = parse_table_fragments(page_fragments(page), page_boxes(reader, page),
+                                       path.name, pdf_module(path), i)
+        questions += qs
+        failures += fs
+    return questions, failures
 
 
 def parse_pdf(path) -> tuple[list[Question], list[Failure]]:
     path = Path(path)
     text = pdf_text(path)
-    parser = parse_answer_blocks if _ANSWER.search(text) else parse_table
-    return parser(text, path.name, pdf_module(path))
+    if _ANSWER.search(text):
+        return parse_answer_blocks(text, path.name, pdf_module(path))
+    return parse_table_pdf(path)
 
 
 # ---------------------------------------------------------------- output
