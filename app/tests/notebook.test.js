@@ -119,6 +119,16 @@
     eq(out.orphans, ["q-gone"]);
   });
 
+  test("notebook: drillQueue = active ids still in the bank, shuffled", () => {
+    const byId = window.ERP.bank.index(window.FIXTURE_BANK);
+    const e = (mastered) => ({ wrongCount: 1, streak: mastered ? 2 : 0, lastWrongAt: t1.toISOString(), mastered });
+    const nb = { "q-a1": e(false), "q-a2": e(false), "q-b1": e(false), "q-b2": e(true), "q-gone": e(false) };
+    const q = N().drillQueue(nb, byId, window.ERP.bank.seededRandom(3));
+    eq(q.slice().sort(), ["q-a1", "q-a2", "q-b1"]);
+    eq(N().drillQueue({}, byId), []);
+    eq(N().drillQueue({ "q-b2": e(true) }, byId), [], "only mastered left: nothing to drill");
+  });
+
   test("notebook: storage that throws degrades to memory-only", () => {
     const broken = { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } };
     eq(N().load(broken), { notebook: {}, reset: false, unavailable: true });

@@ -58,6 +58,11 @@
     };
   }
 
+  /** One drill round: every active 錯題 still in the bank, once, shuffled. */
+  function drillQueue(notebook, byId, random) {
+    return ERP.bank.shuffle(activeIds(notebook).filter((id) => byId[id]), random);
+  }
+
   // ---------------------------------------------------------------- persistence
 
   function serialize(notebook) {
@@ -115,7 +120,7 @@
 
   ERP.notebook = {
     MASTERY_STREAK, STORAGE_KEY,
-    recordAnswer, removeEntry, clearAll, activeIds, masteredIds, entries,
+    recordAnswer, removeEntry, clearAll, activeIds, masteredIds, entries, drillQueue,
     serialize, deserialize, load, save,
   };
 })(window.ERP = window.ERP || {});

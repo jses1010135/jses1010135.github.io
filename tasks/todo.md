@@ -49,14 +49,14 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Verify: browser tests for remove and clear, plus a manual check
   - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`
 
-- [ ] **Task 8: 錯題 drill mode and mastery** (S) · deps: T7
+- [x] **Task 8: 錯題 drill mode and mastery** (S) · deps: T7
   - Acceptance: drill serves only active 錯題. A question that becomes mastered leaves the queue. An empty notebook shows an empty-state message.
   - Verify: browser tests, plus a manual drill
   - Files: `app/js/ui.js`, `app/js/bank.js`, `app/tests/test.html`
 
 ### Checkpoint B: App
-- [ ] Browser tests all green
-- [ ] User stories 1–6 work by hand with the fixture bank
+- [x] Browser tests all green (24)
+- [x] User stories 1–6 work by hand (verified against the real bank)
 
 ## Phase 3: Integrate and harden
 

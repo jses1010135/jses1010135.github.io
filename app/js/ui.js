@@ -82,10 +82,14 @@
       h("section", { class: "section" },
         h("h2", null, "錯題本"),
         h("div", { class: "cards" },
-          h("button", { type: "button", class: "card card-accent", "data-nav-notebook": true, onclick: () => go("notebook") },
-            h("span", { class: "card-title" }, `${nb.active.length} 題待複習`),
-            h("span", { class: "card-meta" },
-              `已掌握 ${nb.mastered.length} 題 · 連續答對 ${ERP.notebook.MASTERY_STREAK} 次即移出`)))),
+          h("button", { type: "button", class: "card card-accent", "data-start-drill": true, onclick: startDrill },
+            h("span", { class: "card-title" }, "複習錯題"),
+            h("span", { class: "card-meta" }, nb.active.length
+              ? `${nb.active.length} 題待複習 · 連續答對 ${ERP.notebook.MASTERY_STREAK} 次即移出`
+              : "目前沒有錯題")),
+          h("button", { type: "button", class: "card", "data-nav-notebook": true, onclick: () => go("notebook") },
+            h("span", { class: "card-title" }, "查看錯題本"),
+            h("span", { class: "card-meta" }, `待複習 ${nb.active.length} 題 · 已掌握 ${nb.mastered.length} 題`)))),
       imageOnly > 0
         ? h("p", { class: "muted small" }, `另有 ${imageOnly} 題需要搭配附圖作答，暫不列入練習。`)
         : null);
@@ -125,6 +129,11 @@
         h("span", null, `待複習 ${nb.active.length} 題 · 已掌握 ${nb.mastered.length} 題`)),
       h("section", { class: "section" },
         h("h2", null, "錯題本"),
+        nb.active.length
+          ? h("div", { class: "actions", style: "margin: 0 0 1rem" },
+              h("button", { type: "button", class: "btn btn-primary", onclick: startDrill },
+                `複習這 ${nb.active.length} 題 →`))
+          : null,
         nb.active.length
           ? h("ol", { class: "nb-list" }, nb.active.map(notebookItem))
           : h("div", { class: "panel" },
@@ -198,6 +207,8 @@
     const s = state.session;
     const total = s.correct + s.wrong;
     const rate = total ? Math.round((s.correct / total) * 100) : 0;
+    const remaining = ERP.notebook.activeIds(state.notebook).filter((id) => byId[id]).length;
+    const drill = s.mode === "drill";
     render(
       h("section", { class: "panel" },
         h("h2", null, `${s.title} · 本輪完成`),
@@ -206,9 +217,22 @@
           h("div", null, h("dt", null, "作答"), h("dd", null, total)),
           h("div", null, h("dt", null, "答對"), h("dd", null, s.correct)),
           h("div", null, h("dt", null, "答錯"), h("dd", null, s.wrong))),
+        drill ? h("p", { class: "muted" }, remaining ? `錯題本還有 ${remaining} 題待複習` : "錯題本已經清空了 🎉") : null,
         h("div", { class: "actions" },
-          h("button", { type: "button", class: "btn btn-primary", onclick: s.restart }, "再練一輪"),
+          drill && !remaining ? null
+            : h("button", { type: "button", class: "btn btn-primary", onclick: s.restart }, drill ? "再複習一輪" : "再練一輪"),
+          drill ? h("button", { type: "button", class: "btn", onclick: () => go("notebook") }, "查看錯題本") : null,
           h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
+  }
+
+  function viewDrillEmpty() {
+    render(
+      h("section", { class: "panel" },
+        h("p", { class: "big" }, "🎉"),
+        h("h2", null, "目前沒有錯題"),
+        h("p", { class: "muted" }, "答錯的題目會自動加入錯題本，之後可以在這裡複習。"),
+        h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-primary", onclick: () => go("home") }, "去練習"))));
   }
 
   function viewError(message) {
@@ -224,8 +248,24 @@
     root.focus();
   }
 
+  function startDrill() {
+    const queue = ERP.notebook.drillQueue(state.notebook, byId);
+    if (!queue.length) {
+      state.session = null;
+      return go("drill-empty");
+    }
+    state.session = {
+      mode: "drill",
+      title: "複習錯題",
+      queue, pos: 0, selected: null, correct: 0, wrong: 0,
+      restart: startDrill,
+    };
+    go("quiz");
+  }
+
   function startPractice(module) {
     state.session = {
+      mode: "practice",
       title: `練習 · ${MODULE_LABEL[module]}`,
       queue: ERP.bank.practiceQueue(bankData, module),
       pos: 0, selected: null, correct: 0, wrong: 0,
@@ -287,6 +327,7 @@
     if (state.view === "quiz" && state.session) viewQuiz();
     else if (state.view === "summary" && state.session) viewSummary();
     else if (state.view === "notebook") viewNotebook();
+    else if (state.view === "drill-empty") viewDrillEmpty();
     else viewHome();
     if (state.notice) {
       root.prepend(h("p", { class: "notice", role: "status" }, state.notice));
