@@ -78,3 +78,29 @@ SPEC success criteria:
 - [x] 8. needsImage questions (15) left out of practice and listed in the report
 - [x] 9. All tests pass: pytest 52, browser 24
 - [ ] Ready for user review: extraction report (Checkpoint A) and the `file://` check
+
+---
+
+# Change: 抽考模式 — tasks
+
+Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
+
+- [ ] **Task E1: Exam logic** (S) · deps: none
+  - Acceptance: `buildPaper` gives exactly 40 配銷 + 10 共同 practicable questions, no repeats, shuffled together, with `shortfall` reported when a module is short. `score` gives points = correct × 2, counts unanswered as wrong, and returns a per-module breakdown that sums to the total; `passed` is true when points ≥ 70. `applyToNotebook` records wrong/unanswered as misses and correct as correct.
+  - Verify: `app/tests/test.html` all green (new `exam.test.js`)
+  - Files: `app/js/exam.js`, `app/tests/exam.test.js`, `app/tests/test.html`
+
+- [ ] **Task E2: Exam-taking UI** (M) · deps: E1
+  - Acceptance: the home page has a 抽考 card. While answering, no correctness is shown. 上一題/下一題 and the 1–50 navigator work and mark answered questions. Answers can be changed. Leaving asks「放棄這次抽考？」. Submitting with unanswered questions asks for confirmation, and cancelling keeps the exam.
+  - Verify: manual check in the browser pane (DOM has no is-correct/is-wrong or 答對/答錯 before submit), plus the regression test page
+  - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`
+
+- [ ] **Task E3: Result, review and 錯題本 update** (M) · deps: E2
+  - Acceptance: the result shows score/100, a 及格 (≥ 70) or 不及格 badge, correct/50, and 配銷 x/40 · 共同 y/10. Review shows all 50 or 只看錯題. On submit, wrong/unanswered questions enter the 錯題本 and correct ones advance their streak. 再考一次 draws a new paper.
+  - Verify: browser tests, plus a manual walkthrough (submit with a known mix of right/wrong/blank and check the score, badge and 錯題本)
+  - Files: `app/js/ui.js`, `app/css/style.css`
+
+### Checkpoint: 抽考模式 done
+- [ ] All 9 success criteria in SPEC-exam-mode.md met
+- [ ] Regression: pytest 52 pass; browser tests all green; practice, drill and 錯題本 unchanged
+- [ ] Fold the delta into SPEC.md (bump to V2) and set SPEC-exam-mode.md `Status: implemented`

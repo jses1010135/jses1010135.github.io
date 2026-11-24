@@ -131,3 +131,31 @@ Phase 1 (T1→T2/T3→T4) and Phase 2 (T5→T8) share only the data-model contra
 ## Open Questions
 
 - None blocking. The chapter filter is deferred, as recorded in SPEC.
+
+
+---
+
+# Change: 抽考模式 (Mock Exam Mode)
+
+Source spec: `SPEC-exam-mode.md` (delta on `SPEC.md`, approved 2026-11-25)
+
+## Approach
+- New pure module `app/js/exam.js` (`window.ERP.exam`): `EXAM_MIX = {配銷: 40, 共同: 10}`, `PASS_SCORE = 70`,
+  `buildPaper`, `score`, `applyToNotebook`. All logic is tested in `app/tests/exam.test.js` before any UI exists.
+- `ui.js` gets three views: exam (answering), result, review. `bank.js` and `notebook.js` are reused unchanged;
+  the 錯題本 reuses `recordAnswer`, so there is no storage schema change.
+- An exam session lives only in memory, the same as practice sessions.
+
+## Tasks
+- E1: exam logic + tests (paper composition, scoring, pass mark, notebook application)
+- E2: exam-taking UI (home card, answering without feedback, navigator, change answers, leave / submit confirmations)
+- E3: result + review UI and 錯題本 update on submit
+- Checkpoint: full regression (pytest 52 + browser tests), manual walkthrough of all 6 user stories,
+  then fold the delta into SPEC.md and mark `SPEC-exam-mode.md` as implemented
+
+## Risks
+| Risk | Impact | Mitigation |
+|---|---|---|
+| The answer state leaks correctness before submission (CSS class or text) | High: defeats the exam | Separate render path for the exam; a test checks there is no is-correct/is-wrong class or 答對/答錯 text before submit |
+| Keyboard shortcuts conflict with the practice handler | Med | The exam view gets its own key branch (←/→ navigate, no Enter-next) |
+| Accidental loss of an unfinished exam | Low | Confirm when leaving; documented as not persisted |
