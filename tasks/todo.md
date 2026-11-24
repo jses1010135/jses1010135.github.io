@@ -1,0 +1,67 @@
+# Tasks: ERPtestSYS V1
+
+Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
+
+## Phase 1: Question bank
+
+- [x] **Task 1: Extraction skeleton, xlsx parser and bank writer** (S–M) · deps: none
+  - Acceptance: the xlsx yields 80 valid questions, 60 配銷 + 20 共同 (the sheet has two sections; the original "63" was a miscount), each with a chapter and an answer in A–D. `app/data/questions.js` parses as JS. Ids are stable as `sha1(norm stem+options)[:8]`.
+  - Verify: `.venv\Scripts\python -m pytest tools\tests -q`, then run `tools\extract.py`
+  - Files: `tools/extract.py`, `tools/requirements.txt`, `tools/tests/test_xlsx.py`, `.gitignore`
+
+- [ ] **Task 2: PDF parsers for the 「Ans：/答案：」 formats** (M) · deps: T1
+  - Acceptance: per-file counts match the answer markers (20/50/50/143/49/70/100), apart from failures that are listed in the report. Fixtures cover every layout variant. `附圖` sets `needsImage`.
+  - Verify: pytest, plus the counts in the report
+  - Files: `tools/extract.py`, `tools/tests/test_pdf_answer_blocks.py`, `tools/tests/fixtures/*.txt`
+
+- [ ] **Task 3: PDF table parser** (M, riskiest) · deps: T1
+  - Acceptance: every row in the two table PDFs either parses into a valid question or is listed in the report. None is silently lost.
+  - Verify: pytest with table fixtures, plus 5 rows checked by hand against the PDF
+  - Files: `tools/extract.py`, `tools/tests/test_pdf_table.py`, `tools/tests/fixtures/*.txt`
+
+- [ ] **Task 4: Normalize, dedupe, resolve conflicts, overrides and report** (M) · deps: T1–T3
+  - Acceptance: no duplicate normalized keys. Conflicts resolved with the xlsx first, then file order. `overrides.json` applied. The report lists counts, duplicates, conflicts, failures and needsImage. Unique count is ≥ 350, or the real figure is reported.
+  - Verify: pytest (dedupe, conflict and override cases), plus a 20-question spot check
+  - Files: `tools/extract.py`, `tools/overrides.json`, `tools/tests/test_merge.py`, generated `app/data/questions.js`, `tools/extract-report.md`
+
+### Checkpoint A: Bank
+- [ ] All pytest tests pass
+- [ ] Extraction report reviewed with the user, unique count confirmed
+- [ ] Parse failures fixed through overrides or accepted
+
+## Phase 2: App (can start alongside Phase 1 using a fixture bank)
+
+- [ ] **Task 5: App shell and practice flow** (M) · deps: data contract
+  - Acceptance: module picker (配銷/共同/全部). Shuffled questions, with needsImage excluded. Instant right/wrong feedback showing the correct answer, then 下一題. No console errors over `file://`.
+  - Verify: `app/tests/test.html` all green, plus a manual run
+  - Files: `app/index.html`, `app/css/style.css`, `app/js/bank.js`, `app/js/ui.js`, `app/tests/test.html`
+
+- [ ] **Task 6: Notebook state and persistence** (S–M) · deps: T5
+  - Acceptance: a wrong answer adds an entry. Two correct answers in a row set mastered. A wrong answer resets the streak. A correct answer on an untracked question changes nothing. The 錯題本 survives a reload (`erptestsys.v1`).
+  - Verify: browser tests, plus a reload check
+  - Files: `app/js/notebook.js`, `app/js/ui.js`, `app/tests/test.html`
+
+- [ ] **Task 7: 錯題本 view** (S–M) · deps: T6
+  - Acceptance: shows active 錯題 with answer, wrong count and last-wrong date, and a「已掌握」section. 移除 works per row. 清空 asks for confirmation.
+  - Verify: browser tests for remove and clear, plus a manual check
+  - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`
+
+- [ ] **Task 8: 錯題 drill mode and mastery** (S) · deps: T7
+  - Acceptance: drill serves only active 錯題. A question that becomes mastered leaves the queue. An empty notebook shows an empty-state message.
+  - Verify: browser tests, plus a manual drill
+  - Files: `app/js/ui.js`, `app/js/bank.js`, `app/tests/test.html`
+
+### Checkpoint B: App
+- [ ] Browser tests all green
+- [ ] User stories 1–6 work by hand with the fixture bank
+
+## Phase 3: Integrate and harden
+
+- [ ] **Task 9: Real bank, robustness and acceptance pass** (S) · deps: T4, T8
+  - Acceptance: the app runs on the generated bank. Corrupt or old-schema storage resets with a notice. Orphaned ids are ignored. There are zero network requests. All 9 SPEC success criteria pass.
+  - Verify: pytest, browser tests, and a full user-story walkthrough in Edge or Chrome over `file://`
+  - Files: `app/js/ui.js`, `app/js/notebook.js`, `app/tests/test.html`
+
+### Checkpoint C: Done
+- [ ] Every SPEC success criterion ticked
+- [ ] Ready for user review
