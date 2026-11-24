@@ -264,10 +264,12 @@
   }
 
   function startPractice(module) {
+    const queue = ERP.bank.practiceQueue(bankData, module);
+    if (!queue.length) return go("home"); // nothing practicable in this module
     state.session = {
       mode: "practice",
       title: `練習 · ${MODULE_LABEL[module]}`,
-      queue: ERP.bank.practiceQueue(bankData, module),
+      queue,
       pos: 0, selected: null, correct: 0, wrong: 0,
       restart: () => startPractice(module),
     };
@@ -330,8 +332,14 @@
     else if (state.view === "drill-empty") viewDrillEmpty();
     else viewHome();
     if (state.notice) {
-      root.prepend(h("p", { class: "notice", role: "status" }, state.notice));
+      root.prepend(h("p", { class: "notice", role: "status" }, state.notice, " ",
+        h("button", { type: "button", class: "btn btn-ghost small", onclick: dismissNotice }, "知道了")));
     }
+  }
+
+  function dismissNotice() {
+    state.notice = null;
+    draw();
   }
 
   // ---------------------------------------------------------------- keyboard

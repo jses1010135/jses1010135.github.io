@@ -1,6 +1,6 @@
 # Spec: ERPtestSYS — 鼎新 GP 配銷＋共同模組 練習系統 — V1
 
-Status: draft, open questions resolved, waiting for approval
+Status: approved; V1 implemented (pending user acceptance: file:// check and extraction report review)
 
 ## Objective
 

@@ -1,0 +1,57 @@
+# ERPtestSYS — 鼎新 GP 練習系統
+
+An offline practice app for the 鼎新 GP certification:「ERP 軟體應用－配銷模組」and「共同科目」.
+Questions you get wrong go into a 錯題本 (wrong-answer notebook). Answer one correctly
+**2 times in a row** and it moves to「已掌握」. Spec: [SPEC.md](SPEC.md) · Plan: [tasks/plan.md](tasks/plan.md).
+
+## Use the app
+
+Double-click `app/index.html`. It runs entirely in the browser, with no server and no internet.
+
+- **練習**: pick 配銷 / 共同 / 全部. Questions come in random order and you see right or wrong immediately.
+  Keyboard: `A`–`D` or `1`–`4` to answer, `Enter` for the next question.
+- **錯題本**: lists every question you missed, with its correct answer. 「複習錯題」 drills only those.
+- Progress is saved in this browser's `localStorage` (key `erptestsys.v1`). A different browser,
+  or clearing site data, starts a fresh notebook.
+- Questions that need a picture (「請參閱附圖」) are left out of practice. The source PDFs' pictures
+  were not extracted.
+
+## Rebuild the question bank
+
+The bank (`app/data/questions.js`) is generated from the PDF/xlsx files in this folder. Never edit it by hand.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r tools\requirements.txt
+.venv\Scripts\python tools\extract.py --src . --out app\data\questions.js --report tools\extract-report.md
+```
+
+Read [tools/extract-report.md](tools/extract-report.md) afterwards: it lists parse failures, answer conflicts
+between sources, questions that need a picture, and possible duplicates to review.
+
+### Fixing questions
+
+Put corrections in `tools/overrides.json` and rebuild. Ids come from the report or the bank.
+
+```json
+{
+  "fix": {
+    "q-1234abcd": { "answer": "B" },
+    "q-5678ef90": { "exclude": true }
+  },
+  "add": [
+    { "module": "共同", "chapter": null, "stem": "…", "options": {"A": "…", "B": "…", "C": "…", "D": "…"},
+      "answer": "A", "sources": ["3.共同科.pdf#53"] }
+  ]
+}
+```
+
+A fixed question keeps its id, so existing 錯題本 entries stay attached to it.
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest tools\tests -q
+```
+
+App logic: open `app/tests/test.html` in a browser. The page title shows `PASS n/n`.

@@ -60,11 +60,21 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
 
 ## Phase 3: Integrate and harden
 
-- [ ] **Task 9: Real bank, robustness and acceptance pass** (S) · deps: T4, T8
+- [x] **Task 9: Real bank, robustness and acceptance pass** (S) · deps: T4, T8
   - Acceptance: the app runs on the generated bank. Corrupt or old-schema storage resets with a notice. Orphaned ids are ignored. There are zero network requests. All 9 SPEC success criteria pass.
   - Verify: pytest, browser tests, and a full user-story walkthrough in Edge or Chrome over `file://`
   - Files: `app/js/ui.js`, `app/js/notebook.js`, `app/tests/test.html`
+  - Outcome: dismissible notice; empty-queue guard; pytest guards on the generated bank (`test_bank_output.py`); network check shows only the 6 local files; README added. The walkthrough ran over localhost (see the note under Task 5); the `file://` double-click check is left for the user.
 
 ### Checkpoint C: Done
-- [ ] Every SPEC success criterion ticked
-- [ ] Ready for user review
+SPEC success criteria:
+- [x] 1. Every question complete (module, stem, 4 options, answer A–D); report lists counts, duplicates and flagged questions
+- [x] 2. 469 unique questions (≥ 350); no duplicate normalized stem + options
+- [x] 3. Spot check: 20/20 match the sources
+- [ ] 4. Opens from `file://` with no console errors and no network requests. **Needs the user's double-click check**; verified over localhost: 0 console errors, local files only
+- [x] 5. A wrong answer goes to the 錯題本 immediately and survives a reload
+- [x] 6. 2 correct in a row → 已掌握; a miss resets the streak
+- [x] 7. Drill serves only active 錯題; empty state when none
+- [x] 8. needsImage questions (15) left out of practice and listed in the report
+- [x] 9. All tests pass: pytest 52, browser 24
+- [ ] Ready for user review: extraction report (Checkpoint A) and the `file://` check
