@@ -142,6 +142,21 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .stats dd { margin: 0; font-size: 1.35rem; font-weight: 700; }
 .panel .actions { justify-content: center; }
 
+/* ---- exam (no correctness colors here: selection uses the accent color only) */
+.card-exam { border-left: 4px solid var(--accent); }
+.option.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.option.is-selected .letter { background: var(--accent); border-color: var(--accent); color: #fff; }
+.exam-actions { justify-content: space-between; }
+.exam-actions .btn-primary { margin-left: auto; }
+.nav-panel { margin-top: 1.25rem; }
+.nav-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .35rem; }
+.nav-cell {
+  padding: .3rem 0; border-radius: 6px; cursor: pointer; font-size: .85rem;
+  border: 1px solid var(--border); background: var(--surface);
+}
+.nav-cell.is-answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.nav-cell.is-current { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+
 /* ---- notebook */
 .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .nb-item {

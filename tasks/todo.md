@@ -90,7 +90,7 @@ Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
   - Verify: `app/tests/test.html` all green (new `exam.test.js`)
   - Files: `app/js/exam.js`, `app/tests/exam.test.js`, `app/tests/test.html`
 
-- [ ] **Task E2: Exam-taking UI** (M) · deps: E1
+- [x] **Task E2: Exam-taking UI** (M) · deps: E1
   - Acceptance: the home page has a 抽考 card. While answering, no correctness is shown. 上一題/下一題 and the 1–50 navigator work and mark answered questions. Answers can be changed. Leaving asks「放棄這次抽考？」. Submitting with unanswered questions asks for confirmation, and cancelling keeps the exam.
   - Verify: manual check in the browser pane (DOM has no is-correct/is-wrong or 答對/答錯 before submit), plus the regression test page
   - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`

@@ -80,6 +80,14 @@
         h("h2", null, "選擇練習範圍"),
         h("div", { class: "cards" }, moduleCard("配銷"), moduleCard("共同"), moduleCard("all"))),
       h("section", { class: "section" },
+        h("h2", null, "抽考"),
+        h("div", { class: "cards" },
+          h("button", { type: "button", class: "card card-exam", "data-start-exam": true, onclick: startExam },
+            h("span", { class: "card-title" }, "開始抽考"),
+            h("span", { class: "card-meta" },
+              `${examSize()} 題（${Object.entries(ERP.exam.EXAM_MIX).map(([m, n]) => `${m} ${n}`).join("＋")}）`
+              + ` · 不限時 · ${ERP.exam.PASS_SCORE} 分及格`)))),
+      h("section", { class: "section" },
         h("h2", null, "錯題本"),
         h("div", { class: "cards" },
           h("button", { type: "button", class: "card card-accent", "data-start-drill": true, onclick: startDrill },
@@ -93,6 +101,71 @@
       imageOnly > 0
         ? h("p", { class: "muted small" }, `另有 ${imageOnly} 題需要搭配附圖作答，暫不列入練習。`)
         : null);
+  }
+
+  function examSize() {
+    return Object.values(ERP.exam.EXAM_MIX).reduce((a, b) => a + b, 0);
+  }
+
+  // Exam answering view. Deliberately separate from viewQuiz: nothing here may reveal
+  // correctness (no is-correct / is-wrong classes, no 答對/答錯 text) before submission.
+  function viewExam() {
+    const s = state.session;
+    const id = s.ids[s.pos];
+    const q = byId[id];
+    const chosen = s.answers[id] || null;
+    const answeredCount = Object.keys(s.answers).length;
+
+    const optionButtons = LETTERS.map((letter) =>
+      h("li", null,
+        h("button", {
+          type: "button", class: "option" + (chosen === letter ? " is-selected" : ""),
+          "data-letter": letter, "aria-pressed": chosen === letter ? "true" : "false",
+          "aria-label": `${letter}. ${q.options[letter]}`, onclick: () => answerExam(letter),
+        }, h("span", { class: "letter", "aria-hidden": "true" }, letter), h("span", null, q.options[letter]))));
+
+    const cells = s.ids.map((qid, i) =>
+      h("button", {
+        type: "button",
+        class: "nav-cell" + (s.answers[qid] ? " is-answered" : "") + (i === s.pos ? " is-current" : ""),
+        "aria-label": `第 ${i + 1} 題，${s.answers[qid] ? "已作答" : "未作答"}`,
+        "aria-current": i === s.pos ? "true" : null,
+        onclick: () => moveExam(i),
+      }, i + 1));
+
+    const shortNote = Object.entries(s.shortfall).map(([m, n]) => `${m}少 ${n} 題`).join("、");
+    render(
+      h("div", { class: "quiz-bar" },
+        h("button", { type: "button", class: "btn btn-ghost", onclick: leaveExam }, "← 回首頁"),
+        h("span", null, `抽考 · 第 ${s.pos + 1} / ${s.ids.length} 題`),
+        h("span", { "data-answered": answeredCount }, `已作答 ${answeredCount} / ${s.ids.length}`)),
+      shortNote ? h("p", { class: "notice" }, `題庫題數不足（${shortNote}），本次共 ${s.ids.length} 題。`) : null,
+      h("article", { class: "question", "aria-labelledby": "stem" },
+        h("div", { class: "tags" },
+          h("span", { class: "tag" }, MODULE_LABEL[q.module]),
+          q.chapter ? h("span", { class: "tag" }, q.chapter) : null),
+        h("p", { class: "stem", id: "stem" }, q.stem),
+        h("ol", { class: "options" }, optionButtons),
+        h("div", { class: "actions exam-actions" },
+          h("button", { type: "button", class: "btn", disabled: s.pos === 0, onclick: () => moveExam(s.pos - 1) }, "← 上一題"),
+          h("button", { type: "button", class: "btn", disabled: s.pos === s.ids.length - 1, onclick: () => moveExam(s.pos + 1) }, "下一題 →"),
+          h("button", { type: "button", class: "btn btn-primary", "data-submit-exam": true, onclick: submitExam }, "交卷"))),
+      h("nav", { class: "section nav-panel", "aria-label": "題號" },
+        h("h2", { class: "small muted" }, "題號（藍色為已作答）"),
+        h("div", { class: "nav-grid" }, cells)),
+      h("p", { class: "hint" }, "鍵盤：", h("kbd", null, "A"), "–", h("kbd", null, "D"), " 或 ",
+        h("kbd", null, "1"), "–", h("kbd", null, "4"), " 選答（可改），", h("kbd", null, "←"), " ",
+        h("kbd", null, "→"), " 切換題目"));
+  }
+
+  function viewExamResult() {
+    const r = state.session.result;
+    render(
+      h("section", { class: "panel" },
+        h("h2", null, "抽考 · 成績"),
+        h("p", { class: "big" }, `${r.points} 分`),
+        h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
   }
 
   function formatDate(iso) {
@@ -312,6 +385,47 @@
     draw();
   }
 
+  // ---------------------------------------------------------------- exam actions
+
+  function startExam() {
+    const paper = ERP.exam.buildPaper(bankData, ERP.exam.EXAM_MIX);
+    if (!paper.ids.length) return go("home");
+    state.session = { mode: "exam", ids: paper.ids, shortfall: paper.shortfall, answers: {}, pos: 0, result: null };
+    go("exam");
+  }
+
+  function answerExam(letter) {
+    const s = state.session;
+    if (!s || s.mode !== "exam" || s.result) return;
+    s.answers[s.ids[s.pos]] = letter;   // can be changed until submission
+    draw();
+  }
+
+  function moveExam(pos) {
+    const s = state.session;
+    if (!s || pos < 0 || pos >= s.ids.length) return;
+    s.pos = pos;
+    draw();
+    root.focus();
+  }
+
+  function examInProgress() {
+    return state.view === "exam" && state.session && state.session.mode === "exam" && !state.session.result;
+  }
+
+  function leaveExam() {
+    if (examInProgress() && !window.confirm("放棄這次抽考？作答內容不會保存。")) return;
+    go("home");
+  }
+
+  function submitExam() {
+    const s = state.session;
+    const unanswered = s.ids.length - Object.keys(s.answers).length;
+    if (unanswered > 0 && !window.confirm(`還有 ${unanswered} 題未作答，確定交卷？（未作答以答錯計算）`)) return;
+    s.result = ERP.exam.score(s.ids, s.answers, byId);
+    go("exam-result");
+  }
+
   function removeFromNotebook(id) {
     state.notebook = ERP.notebook.removeEntry(state.notebook, id);
     persist();
@@ -330,6 +444,8 @@
     else if (state.view === "summary" && state.session) viewSummary();
     else if (state.view === "notebook") viewNotebook();
     else if (state.view === "drill-empty") viewDrillEmpty();
+    else if (state.view === "exam" && state.session) viewExam();
+    else if (state.view === "exam-result" && state.session && state.session.result) viewExamResult();
     else viewHome();
     if (state.notice) {
       root.prepend(h("p", { class: "notice", role: "status" }, state.notice, " ",
@@ -345,9 +461,18 @@
   // ---------------------------------------------------------------- keyboard
 
   document.addEventListener("keydown", (e) => {
-    if (state.view !== "quiz" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toUpperCase();
     const letter = LETTERS.includes(key) ? key : ({ 1: "A", 2: "B", 3: "C", 4: "D" })[key];
+    if (examInProgress()) {
+      if (letter) answerExam(letter);
+      else if (e.key === "ArrowLeft") moveExam(state.session.pos - 1);
+      else if (e.key === "ArrowRight") moveExam(state.session.pos + 1);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (state.view !== "quiz") return;
     if (letter && state.session.selected === null) {
       e.preventDefault();
       answer(letter);
@@ -357,7 +482,7 @@
     }
   });
 
-  document.querySelector("[data-nav=home]").addEventListener("click", () => go("home"));
+  document.querySelector("[data-nav=home]").addEventListener("click", leaveExam);
 
   // ---------------------------------------------------------------- start
 
