@@ -33,9 +33,10 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
 
 ## Phase 2: App (can start alongside Phase 1 using a fixture bank)
 
-- [ ] **Task 5: App shell and practice flow** (M) · deps: data contract
+- [x] **Task 5: App shell and practice flow** (M) · deps: data contract
   - Acceptance: module picker (配銷/共同/全部). Shuffled questions, with needsImage excluded. Instant right/wrong feedback showing the correct answer, then 下一題. No console errors over `file://`.
   - Verify: `app/tests/test.html` all green, plus a manual run
+  - Note: headless Edge produces no output on this machine, so verification runs in the browser pane against `python -m http.server` (config in `.claude/launch.json`). Script loading is identical to `file://`: classic scripts only, no modules, no fetch.
   - Files: `app/index.html`, `app/css/style.css`, `app/js/bank.js`, `app/js/ui.js`, `app/tests/test.html`
 
 - [ ] **Task 6: Notebook state and persistence** (S–M) · deps: T5

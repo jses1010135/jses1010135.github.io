@@ -1,0 +1,196 @@
+// DOM rendering and event wiring. All question logic lives in bank.js (pure functions).
+(function (ERP) {
+  "use strict";
+
+  const LETTERS = ["A", "B", "C", "D"];
+  const MODULE_LABEL = { 配銷: "配銷模組", 共同: "共同科目", all: "全部題目" };
+
+  const bankData = Array.isArray(window.QUESTION_BANK) ? window.QUESTION_BANK : null;
+  const byId = bankData ? ERP.bank.index(bankData) : {};
+  const root = document.getElementById("app");
+
+  const state = { view: "home", session: null };
+
+  // ---------------------------------------------------------------- DOM helper
+
+  /** h("button", {class: "btn", onclick: fn}, "text", child) — text is always set as text, never HTML. */
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+      else if (key === "class") el.className = value;
+      else el.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return el;
+  }
+
+  function render(...nodes) {
+    root.replaceChildren(...nodes);
+  }
+
+  // ---------------------------------------------------------------- views
+
+  function viewHome() {
+    const counts = ERP.bank.counts(bankData);
+    const imageOnly = bankData.length - counts.all;
+    const moduleCard = (module) =>
+      h("button", { type: "button", class: "card", "data-module": module, onclick: () => startPractice(module) },
+        h("span", { class: "card-title" }, MODULE_LABEL[module]),
+        h("span", { class: "card-meta" }, `${counts[module]} 題 · 隨機出題`));
+
+    render(
+      h("section", { class: "section" },
+        h("h2", null, "選擇練習範圍"),
+        h("div", { class: "cards" }, moduleCard("配銷"), moduleCard("共同"), moduleCard("all"))),
+      imageOnly > 0
+        ? h("p", { class: "muted small" }, `另有 ${imageOnly} 題需要搭配附圖作答，暫不列入練習。`)
+        : null);
+  }
+
+  function viewQuiz() {
+    const s = state.session;
+    const q = byId[s.queue[s.pos]];
+    const answered = s.selected !== null;
+
+    const optionButtons = LETTERS.map((letter) => {
+      let cls = "option";
+      if (answered && letter === q.answer) cls += " is-correct";
+      else if (answered && letter === s.selected) cls += " is-wrong";
+      return h("li", null,
+        h("button", {
+          type: "button", class: cls, "data-letter": letter, disabled: answered,
+          "aria-label": `${letter}. ${q.options[letter]}`, onclick: () => answer(letter),
+        }, h("span", { class: "letter", "aria-hidden": "true" }, letter), h("span", null, q.options[letter])));
+    });
+
+    let feedback = "";
+    let feedbackClass = "feedback";
+    if (answered) {
+      const right = s.selected === q.answer;
+      feedbackClass += right ? " good" : " bad";
+      feedback = right
+        ? ["✔ 答對了！"]
+        : [`✘ 答錯了，正確答案是 ${q.answer}`, h("span", { class: "note" }, q.options[q.answer])];
+    }
+
+    render(
+      h("div", { class: "quiz-bar" },
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("home") }, "← 回首頁"),
+        h("span", null, `${s.title} · 第 ${s.pos + 1} / ${s.queue.length} 題`),
+        h("span", { class: "score", "aria-label": `答對 ${s.correct} 題，答錯 ${s.wrong} 題` },
+          h("span", { class: "good" }, `✔ ${s.correct}`), h("span", { class: "bad" }, `✘ ${s.wrong}`))),
+      h("article", { class: "question", "aria-labelledby": "stem" },
+        h("div", { class: "tags" },
+          h("span", { class: "tag" }, MODULE_LABEL[q.module]),
+          q.chapter ? h("span", { class: "tag" }, q.chapter) : null),
+        h("p", { class: "stem", id: "stem" }, q.stem),
+        h("ol", { class: "options" }, optionButtons),
+        h("div", { class: feedbackClass, role: "status", "aria-live": "polite" }, feedback),
+        answered
+          ? h("div", { class: "actions" },
+              h("button", { type: "button", class: "btn btn-primary", id: "next", onclick: next },
+                s.pos + 1 < s.queue.length ? "下一題 →" : "看結果 →"))
+          : null),
+      h("p", { class: "hint" }, "鍵盤：", h("kbd", null, "A"), "–", h("kbd", null, "D"), " 或 ",
+        h("kbd", null, "1"), "–", h("kbd", null, "4"), " 作答，", h("kbd", null, "Enter"), " 下一題"));
+
+    if (answered) document.getElementById("next").focus();
+  }
+
+  function viewSummary() {
+    const s = state.session;
+    const total = s.correct + s.wrong;
+    const rate = total ? Math.round((s.correct / total) * 100) : 0;
+    render(
+      h("section", { class: "panel" },
+        h("h2", null, `${s.title} · 本輪完成`),
+        h("p", { class: "big" }, `${rate}%`),
+        h("dl", { class: "stats" },
+          h("div", null, h("dt", null, "作答"), h("dd", null, total)),
+          h("div", null, h("dt", null, "答對"), h("dd", null, s.correct)),
+          h("div", null, h("dt", null, "答錯"), h("dd", null, s.wrong))),
+        h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-primary", onclick: s.restart }, "再練一輪"),
+          h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
+  }
+
+  function viewError(message) {
+    render(h("p", { class: "error", role: "alert" }, message));
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  function go(view) {
+    state.view = view;
+    if (view === "home") state.session = null;
+    draw();
+    root.focus();
+  }
+
+  function startPractice(module) {
+    state.session = {
+      title: `練習 · ${MODULE_LABEL[module]}`,
+      queue: ERP.bank.practiceQueue(bankData, module),
+      pos: 0, selected: null, correct: 0, wrong: 0,
+      restart: () => startPractice(module),
+    };
+    go("quiz");
+  }
+
+  function answer(letter) {
+    const s = state.session;
+    if (!s || s.selected !== null) return;
+    const q = byId[s.queue[s.pos]];
+    s.selected = letter;
+    if (ERP.bank.isCorrect(q, letter)) s.correct++;
+    else s.wrong++;
+    draw();
+  }
+
+  function next() {
+    const s = state.session;
+    if (!s || s.selected === null) return;
+    if (s.pos + 1 >= s.queue.length) return go("summary");
+    s.pos++;
+    s.selected = null;
+    draw();
+  }
+
+  function draw() {
+    if (state.view === "quiz" && state.session) viewQuiz();
+    else if (state.view === "summary" && state.session) viewSummary();
+    else viewHome();
+  }
+
+  // ---------------------------------------------------------------- keyboard
+
+  document.addEventListener("keydown", (e) => {
+    if (state.view !== "quiz" || e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = e.key.toUpperCase();
+    const letter = LETTERS.includes(key) ? key : ({ 1: "A", 2: "B", 3: "C", 4: "D" })[key];
+    if (letter && state.session.selected === null) {
+      e.preventDefault();
+      answer(letter);
+    } else if ((e.key === "Enter" || e.key === "ArrowRight") && state.session.selected !== null) {
+      e.preventDefault();
+      next();
+    }
+  });
+
+  document.querySelector("[data-nav=home]").addEventListener("click", () => go("home"));
+
+  // ---------------------------------------------------------------- start
+
+  if (!bankData || bankData.length === 0) {
+    viewError("找不到題庫（app/data/questions.js）。請先執行 tools/extract.py 產生題庫。");
+  } else {
+    draw();
+  }
+
+  ERP.ui = { state }; // exposed for debugging
+})(window.ERP = window.ERP || {});

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>ERPtestSYS tests</title>
+  <style>
+    body { font: 14px/1.5 system-ui, "Microsoft JhengHei", sans-serif; margin: 2rem; }
+    #summary { font-size: 1.25rem; font-weight: 700; }
+    .pass { color: #1a7f37; } .fail { color: #cf222e; }
+    ul { list-style: none; padding: 0; }
+  </style>
+</head>
+<body>
+  <h1>ERPtestSYS — app logic tests</h1>
+  <p id="summary">running…</p>
+  <ul id="results"></ul>
+
+  <script src="runner.js"></script>
+  <script src="fixture-bank.js"></script>
+  <script src="../js/bank.js"></script>
+  <script src="bank.test.js"></script>
+  <script>T.run();</script>
+</body>
+</html>
