@@ -9,8 +9,8 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Verify: `.venv\Scripts\python -m pytest tools\tests -q`, then run `tools\extract.py`
   - Files: `tools/extract.py`, `tools/requirements.txt`, `tools/tests/test_xlsx.py`, `.gitignore`
 
-- [ ] **Task 2: PDF parsers for the 「Ans：/答案：」 formats** (M) · deps: T1
-  - Acceptance: per-file counts match the answer markers (20/50/50/143/49/70/100), apart from failures that are listed in the report. Fixtures cover every layout variant. `附圖` sets `needsImage`.
+- [x] **Task 2: PDF parsers for the 「Ans：/答案：」 formats** (M) · deps: T1
+  - Acceptance: per-file counts match the answer markers (20/50/50/143/49/70/100), apart from failures that are listed in the report. Note: `3.共同科.pdf` has 144 questions but only 143 答案 lines; Q53 has no answer in the source and is reported as `answer missing in source`. Fixtures cover every layout variant. `附圖` sets `needsImage`.
   - Verify: pytest, plus the counts in the report
   - Files: `tools/extract.py`, `tools/tests/test_pdf_answer_blocks.py`, `tools/tests/fixtures/*.txt`
 

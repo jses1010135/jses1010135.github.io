@@ -150,6 +150,129 @@ def parse_xlsx(path) -> tuple[list[Question], list[Failure]]:
     return questions, failures
 
 
+# ---------------------------------------------------------------- PDF text
+
+# Files whose name does not say which module they belong to.
+PDF_MODULE_OVERRIDES = {"1.ERP基礎觀念及導入篇.pdf": "共同"}
+
+_JUNK_LINE = re.compile(
+    r"^(?:<<PAGE \d+>>|\d{1,3}|【.*頁】|企\s*業\s*電\s*子\s*化.*|財團法人.*|學科\s*100%.*"
+    r"|.*#\d{5,})$")  # last: running header "ERP 軟體應用-…∶51-100#98816"
+
+
+def clean_lines(text: str) -> list[str]:
+    """Strip page markers, bare page numbers and exam-paper headers."""
+    lines = (normalize(line) for line in text.splitlines())
+    return [line for line in lines if line and not _JUNK_LINE.match(line)]
+
+
+def join_lines(lines) -> str:
+    """Join wrapped lines; no space between two CJK characters (為\\n何 → 為何)."""
+    out = ""
+    for line in (normalize(l) for l in lines):
+        if not line:
+            continue
+        if out and not (ord(out[-1]) > 0x2E7F and ord(line[0]) > 0x2E7F):
+            out += " "
+        out += line
+    return normalize(out)
+
+
+def pdf_text(path) -> str:
+    import pypdf
+
+    reader = pypdf.PdfReader(str(path))
+    return "\n".join(f"<<PAGE {i + 1}>>\n{p.extract_text() or ''}" for i, p in enumerate(reader.pages))
+
+
+def pdf_module(path) -> str:
+    name = Path(path).name
+    return PDF_MODULE_OVERRIDES.get(name) or module_from_name(name) or ""
+
+
+# ---------------------------------------------------------------- PDF: "Ans：X" / "答案：X" blocks
+
+_ANSWER = re.compile(r"(?:Ans|ANS|答案)\s*[：:]\s*([A-Da-d])\b")
+# "12. stem", "12.stem", "12 stem", "8「stem", "28ERP…", "7. 1-7 stem", "49. 1-49.stem",
+# "125. 2P-1.stem", "10. 1-10WF-ERP…". The first match in a block wins, because wrapped
+# stem lines may also begin with a digit ("4 作業流程擬定階段").
+_QNUM = re.compile(
+    r"^(\d{1,3})(?:\s*[.．、])?\s*(?:\d{1,2}P?-\d{1,3}\s*[.．]?\s*)?(?=[^\d\s.．、])", re.M)
+
+
+def _option_marker(letter: str) -> re.Pattern:
+    return re.compile(rf"[（(]\s*{letter}\s*[)）]")
+
+
+def split_options(body: str):
+    """Return (stem_text, {A..D: text}) or None if any marker A–D is missing or out of order."""
+    spans, pos = [], 0
+    for letter in LETTERS:
+        m = _option_marker(letter).search(body, pos)
+        if not m:
+            return None
+        spans.append(m)
+        pos = m.end()
+    stem = body[:spans[0].start()]
+    options = {}
+    for i, letter in enumerate(LETTERS):
+        end = spans[i + 1].start() if i < 3 else len(body)
+        options[letter] = join_lines(body[spans[i].end():end].splitlines())
+    return join_lines(stem.splitlines()), options
+
+
+def _next_question(block: str, qnum: re.Match):
+    """The following question (number + 1) inside the same block, after this one's (D) option."""
+    d = _option_marker("D").search(block, qnum.end())
+    if not d:
+        return None
+    for m in _QNUM.finditer(block, d.end()):
+        if int(m.group(1)) == int(qnum.group(1)) + 1:
+            return m
+    return None
+
+
+def parse_answer_blocks(text: str, name: str, module: str) -> tuple[list[Question], list[Failure]]:
+    questions: list[Question] = []
+    failures: list[Failure] = []
+    body_text = "\n".join(clean_lines(text))
+    pos, prev_num = 0, "0"
+    for ans in _ANSWER.finditer(body_text):
+        block = body_text[pos:ans.start()]
+        pos = ans.end()
+        qnum = _QNUM.search(block)
+        if not qnum:
+            failures.append(Failure(f"{name}#after-{prev_num}", "no question number", block.strip()))
+            continue
+        # A source question that lacks its answer line runs into the next one: split it off.
+        while (nxt := _next_question(block, qnum)) is not None:
+            failures.append(Failure(f"{name}#{qnum.group(1)}", "answer missing in source",
+                                    block[qnum.start():nxt.start()].strip()))
+            qnum = nxt
+        prev_num = qnum.group(1)
+        source = f"{name}#{prev_num}"
+        parts = split_options(block[qnum.end():])
+        if parts is None:
+            failures.append(Failure(source, "options A-D not found", block.strip()))
+            continue
+        stem, options = parts
+        q = Question(module=module, chapter=None, stem=stem, options=options,
+                     answer=ans.group(1).upper(), sources=[source], needs_image=needs_image(stem))
+        _accept(q, block.strip(), questions, failures)
+    return questions, failures
+
+
+def parse_table(text: str, name: str, module: str) -> tuple[list[Question], list[Failure]]:
+    return [], [Failure(name, "table format not supported yet")]  # Task 3
+
+
+def parse_pdf(path) -> tuple[list[Question], list[Failure]]:
+    path = Path(path)
+    text = pdf_text(path)
+    parser = parse_answer_blocks if _ANSWER.search(text) else parse_table
+    return parser(text, path.name, pdf_module(path))
+
+
 # ---------------------------------------------------------------- output
 
 def write_bank(questions: list[Question], out) -> None:
@@ -185,8 +308,9 @@ def main(argv=None) -> int:
     questions: list[Question] = []
     failures: list[Failure] = []
     per_file: dict = {}
-    for path in sorted(src.glob("*.xlsx")):
-        qs, fs = parse_xlsx(path)
+    # Order matters for conflict resolution (Task 4): xlsx first, then PDFs by name.
+    for path in [*sorted(src.glob("*.xlsx")), *sorted(src.glob("*.pdf"))]:
+        qs, fs = parse_xlsx(path) if path.suffix == ".xlsx" else parse_pdf(path)
         per_file[path.name] = (len(qs), len(fs))
         questions += qs
         failures += fs
