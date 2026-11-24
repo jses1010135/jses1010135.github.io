@@ -20,13 +20,14 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Outcome: cells are rebuilt from PDF geometry. Columns come from the header cell boxes; rows come from the vertically centered 序 numbers and snap to clip boxes; text overflowing a clipped cell is attributed to that cell. 20 + 50 rows, 0 failures.
   - Files: `tools/extract.py`, `tools/tests/test_pdf_table.py`, `tools/tests/fixtures/*.txt`
 
-- [ ] **Task 4: Normalize, dedupe, resolve conflicts, overrides and report** (M) · deps: T1–T3
+- [x] **Task 4: Normalize, dedupe, resolve conflicts, overrides and report** (M) · deps: T1–T3
   - Acceptance: no duplicate normalized keys. Conflicts resolved with the xlsx first, then file order. `overrides.json` applied. The report lists counts, duplicates, conflicts, failures and needsImage. Unique count is ≥ 350, or the real figure is reported.
   - Verify: pytest (dedupe, conflict and override cases), plus a 20-question spot check
   - Files: `tools/extract.py`, `tools/overrides.json`, `tools/tests/test_merge.py`, generated `app/data/questions.js`, `tools/extract-report.md`
+  - Outcome: 632 parsed → **469 unique** (配銷 265, 共同 204; 454 without images), 0 answer conflicts, 1 parse failure (source Q53 has no answer). Spot check: 20/20 match the sources. The report also lists 23 possible near-duplicates for human review; they are not merged automatically.
 
 ### Checkpoint A: Bank
-- [ ] All pytest tests pass
+- [x] All pytest tests pass (48)
 - [ ] Extraction report reviewed with the user, unique count confirmed
 - [ ] Parse failures fixed through overrides or accepted
 

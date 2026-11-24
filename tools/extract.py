@@ -36,16 +36,23 @@ def _key_text(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", normalize(text)))
 
 
-_IMAGE_HINT = re.compile(r"附圖|如[：:]\s*[)）]")  # "請參閱附圖" or an empty "(如：   )" picture slot
+# "請參閱附圖", an empty "(如：   )" picture slot, or a picture's file name left in the text
+_IMAGE_HINT = re.compile(r"附圖|如[：:]\s*[)）]|\.(?:jpe?g|png|gif|bmp)\b", re.I)
 
 
 def needs_image(stem: str) -> bool:
     return bool(_IMAGE_HINT.search(stem))
 
 
+def _stem_key(stem: str) -> str:
+    # Stems also ignore punctuation (何者為非？ = 何者為非). Options keep it: %like ≠ like%.
+    return "".join(ch for ch in _key_text(stem) if not unicodedata.category(ch).startswith("P"))
+
+
 def make_id(stem: str, options: dict) -> str:
+    """Identity of a question: its stem and its set of options (order-independent)."""
     opts = sorted(_key_text(options.get(k, "")) for k in LETTERS)
-    digest = hashlib.sha1("\n".join([_key_text(stem), *opts]).encode("utf-8")).hexdigest()
+    digest = hashlib.sha1("\n".join([_stem_key(stem), *opts]).encode("utf-8")).hexdigest()
     return f"q-{digest[:8]}"
 
 
@@ -58,10 +65,15 @@ class Question:
     answer: str
     sources: list = field(default_factory=list)
     needs_image: bool = False
+    fixed_id: str | None = None   # set by overrides, so a corrected question keeps its id
 
     @property
     def id(self) -> str:
-        return make_id(self.stem, self.options)
+        return self.fixed_id or make_id(self.stem, self.options)
+
+    def answer_key(self) -> str:
+        """The correct option's text, comparable across sources with reordered options."""
+        return _key_text(self.options.get(self.answer, ""))
 
     def to_json(self) -> dict:
         return {
@@ -475,6 +487,111 @@ def parse_pdf(path) -> tuple[list[Question], list[Failure]]:
     return parse_table_pdf(path)
 
 
+# ---------------------------------------------------------------- merge, conflicts, overrides
+
+@dataclass
+class Conflict:
+    id: str
+    chosen: tuple            # (source, letter, option text) that was kept
+    others: list             # [(source, letter, option text)] that disagreed
+
+
+@dataclass
+class MergeReport:
+    duplicates: dict = field(default_factory=dict)        # id -> sources, for ids seen 2+ times
+    conflicts: list = field(default_factory=list)
+    overrides_applied: list = field(default_factory=list)
+    overrides_unknown: list = field(default_factory=list)
+    overrides_added: list = field(default_factory=list)
+
+
+_FIX_FIELDS = {"module": "module", "chapter": "chapter", "stem": "stem", "options": "options",
+               "answer": "answer", "needsImage": "needs_image"}
+
+
+def load_overrides(path) -> dict:
+    path = Path(path)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {"fix": data.get("fix", {}), "add": data.get("add", [])}
+
+
+def _from_override(entry: dict) -> Question:
+    return Question(module=entry["module"], chapter=entry.get("chapter"), stem=normalize(entry["stem"]),
+                    options={k: normalize(entry["options"][k]) for k in LETTERS},
+                    answer=entry["answer"].upper(), sources=list(entry.get("sources", ["overrides.json"])),
+                    needs_image=entry.get("needsImage", needs_image(entry["stem"])))
+
+
+def merge_questions(questions: list[Question], overrides: dict | None = None):
+    """De-duplicate by id. Sources are expected in priority order (teacher handbook first):
+    the first occurrence supplies text, option order and answer; later ones add sources."""
+    overrides = overrides or {"fix": {}, "add": []}
+    report = MergeReport()
+    added = [_from_override(e) for e in overrides["add"]]
+    merged: dict[str, Question] = {}
+    disagree: dict[str, list] = {}
+    for item in [*questions, *added]:
+        qid = item.id
+        if qid not in merged:
+            merged[qid] = Question(**{**item.__dict__, "sources": list(item.sources)})
+            continue
+        keep = merged[qid]
+        keep.sources += [s for s in item.sources if s not in keep.sources]
+        keep.chapter = keep.chapter or item.chapter
+        keep.needs_image = keep.needs_image or item.needs_image
+        if item.answer_key() != keep.answer_key():
+            disagree.setdefault(qid, []).append(
+                (item.sources[0], item.answer, item.options.get(item.answer, "")))
+    report.overrides_added = [x.id for x in added]
+
+    for qid, others in disagree.items():
+        keep = merged[qid]
+        report.conflicts.append(Conflict(qid, (keep.sources[0], keep.answer, keep.options[keep.answer]), others))
+    report.duplicates = {qid: q.sources for qid, q in merged.items() if len(q.sources) > 1}
+
+    for qid, fix in overrides["fix"].items():
+        if qid not in merged:
+            report.overrides_unknown.append(qid)
+            continue
+        if fix.get("exclude"):
+            del merged[qid]
+        else:
+            target = merged[qid]
+            for key, attr in _FIX_FIELDS.items():
+                if key in fix:
+                    setattr(target, attr, fix[key])
+            target.fixed_id = qid
+            errors = validate(target)
+            if errors:
+                raise ValueError(f"override for {qid} is invalid: {'; '.join(errors)}")
+        report.overrides_applied.append(qid)
+    return list(merged.values()), report
+
+
+class NearDuplicate(NamedTuple):
+    ids: tuple
+    ratio: float
+    same_answer: bool
+
+
+def near_duplicates(bank: list[Question], min_ratio: float = 0.85) -> list[NearDuplicate]:
+    """Pairs with the same option set and very similar stems, for a human to review.
+    Not merged automatically: '孔雀綠色' vs '藍綠色' share options but are different questions."""
+    from difflib import SequenceMatcher
+
+    groups: dict[tuple, list[Question]] = {}
+    for q in bank:
+        groups.setdefault((q.module, tuple(sorted(_key_text(v) for v in q.options.values()))), []).append(q)
+    pairs = []
+    for members in groups.values():
+        for i, a in enumerate(members):
+            for b in members[i + 1:]:
+                ratio = SequenceMatcher(None, _stem_key(a.stem), _stem_key(b.stem)).ratio()
+                if ratio >= min_ratio:
+                    pairs.append(NearDuplicate((a.id, b.id), round(ratio, 2), a.answer_key() == b.answer_key()))
+    return pairs
+
+
 # ---------------------------------------------------------------- output
 
 def write_bank(questions: list[Question], out) -> None:
@@ -484,16 +601,62 @@ def write_bank(questions: list[Question], out) -> None:
     out.write_text(f"window.QUESTION_BANK = {payload};\n", encoding="utf-8")
 
 
-def write_report(per_file: dict, questions: list[Question], failures: list[Failure], out) -> None:
-    lines = ["# Extraction report", "", f"Unique questions in bank: **{len(questions)}**", "",
-             "## Per-file counts", "", "| File | Parsed | Failed |", "|---|---|---|"]
-    for name, (ok, bad) in per_file.items():
-        lines.append(f"| {name} | {ok} | {bad} |")
-    lines += ["", f"## Parse failures ({len(failures)})", ""]
-    lines += [f"- `{f.source}`: {f.reason}  \n  `{f.raw[:160]}`" for f in failures] or ["None."]
-    needs = [q for q in questions if q.needs_image]
-    lines += ["", f"## Needs image ({len(needs)})", ""]
+def write_report(per_file: dict, bank: list[Question], failures: list[Failure],
+                 merge: MergeReport, out) -> None:
+    by_id = {q.id: q for q in bank}
+    parsed = sum(ok for ok, _ in per_file.values())
+    count = {m: sum(q.module == m for q in bank) for m in MODULES}
+    needs = [q for q in bank if q.needs_image]
+    lines = [
+        "# Extraction report", "",
+        "Generated by `tools/extract.py`. Do not edit by hand.", "",
+        f"- Parsed from sources: **{parsed}**",
+        f"- Unique questions in bank: **{len(bank)}** "
+        f"({', '.join(f'{m} {n}' for m, n in count.items())}); "
+        f"practicable (no image needed): **{len(bank) - len(needs)}**",
+        f"- Parse failures: **{len(failures)}** · answer conflicts: **{len(merge.conflicts)}** · "
+        f"questions in 2+ sources: **{len(merge.duplicates)}**", "",
+        "## Per-file counts", "", "| File | Parsed | Failed |", "|---|---|---|"]
+    lines += [f"| {name} | {ok} | {bad} |" for name, (ok, bad) in per_file.items()]
+
+    lines += ["", f"## Parse failures ({len(failures)})", "",
+              "Not in the bank. Fix by adding the question under `add` in `tools/overrides.json`.", ""]
+    lines += [f"- `{f.source}`: {f.reason}  \n  `{f.raw[:200]}`" for f in failures] or ["None."]
+
+    lines += ["", f"## Answer conflicts ({len(merge.conflicts)})", "",
+              "Sources disagree. The first source (teacher handbook first, then PDFs by name) was used. "
+              "Informational: these questions stay in practice.", ""]
+    for c in merge.conflicts:
+        q = by_id.get(c.id)
+        lines.append(f"- `{c.id}` {q.stem[:50] if q else ''}  \n"
+                     f"  used **{c.chosen[1]}** {c.chosen[2]} ({c.chosen[0]}); "
+                     + "; ".join(f"{s} says **{l}** {t}" for s, l, t in c.others))
+    if not merge.conflicts:
+        lines.append("None.")
+
+    lines += ["", f"## Needs image ({len(needs)})", "", "Left out of practice by default.", ""]
     lines += [f"- `{q.id}` ({', '.join(q.sources)}): {q.stem[:60]}" for q in needs] or ["None."]
+
+    lines += ["", "## Overrides", "",
+              f"- applied: {', '.join(f'`{i}`' for i in merge.overrides_applied) or 'none'}",
+              f"- added: {', '.join(f'`{i}`' for i in merge.overrides_added) or 'none'}",
+              f"- **unknown ids (check overrides.json)**: "
+              f"{', '.join(f'`{i}`' for i in merge.overrides_unknown) or 'none'}"]
+
+    near = near_duplicates(bank)
+    lines += ["", f"## Possible duplicates — review ({len(near)})", "",
+              "Same options, almost the same stem. Not merged automatically. To drop one, add "
+              '`"<id>": {"exclude": true}` under `fix` in `tools/overrides.json`. '
+              "⚠ marks pairs whose answers differ: likely different questions.", ""]
+    for p in near:
+        a, b = by_id[p.ids[0]], by_id[p.ids[1]]
+        lines.append(f"- {'' if p.same_answer else '⚠ '}`{a.id}` {a.stem[:40]} **{a.answer}** "
+                     f"↔ `{b.id}` {b.stem[:40]} **{b.answer}** ({p.ratio})")
+    if not near:
+        lines.append("None.")
+
+    lines += ["", f"## Duplicates merged ({len(merge.duplicates)})", ""]
+    lines += [f"- `{i}`: {', '.join(srcs)}" for i, srcs in merge.duplicates.items()] or ["None."]
     Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -504,22 +667,25 @@ def main(argv=None) -> int:
     ap.add_argument("--src", default=".", help="folder containing the source PDF/xlsx files")
     ap.add_argument("--out", default="app/data/questions.js")
     ap.add_argument("--report", default="tools/extract-report.md")
+    ap.add_argument("--overrides", default="tools/overrides.json")
     args = ap.parse_args(argv)
 
     src = Path(args.src)
     questions: list[Question] = []
     failures: list[Failure] = []
     per_file: dict = {}
-    # Order matters for conflict resolution (Task 4): xlsx first, then PDFs by name.
+    # Order is priority for conflicts: teacher handbook (xlsx) first, then PDFs by name.
     for path in [*sorted(src.glob("*.xlsx")), *sorted(src.glob("*.pdf"))]:
         qs, fs = parse_xlsx(path) if path.suffix == ".xlsx" else parse_pdf(path)
         per_file[path.name] = (len(qs), len(fs))
         questions += qs
         failures += fs
 
-    write_bank(questions, args.out)
-    write_report(per_file, questions, failures, args.report)
-    print(f"{len(questions)} questions, {len(failures)} failures -> {args.out}")
+    bank, merge = merge_questions(questions, load_overrides(args.overrides))
+    write_bank(bank, args.out)
+    write_report(per_file, bank, failures, merge, args.report)
+    print(f"{len(questions)} parsed -> {len(bank)} unique, {len(failures)} failures, "
+          f"{len(merge.conflicts)} conflicts -> {args.out}")
     return 0
 
 
