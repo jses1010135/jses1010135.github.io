@@ -157,6 +157,26 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .nav-cell.is-answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .nav-cell.is-current { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
 
+.badge { display: inline-block; padding: .15rem .8rem; border-radius: 999px; font-weight: 700; }
+.badge-pass { background: var(--good-soft); color: var(--good); border: 1px solid var(--good); }
+.badge-fail { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); }
+.exam-result .stats { flex-wrap: wrap; }
+
+/* ---- exam review (after submission only) */
+.review-item.is-missed { border-left: 4px solid var(--bad); }
+.tag-good { background: var(--good-soft); color: var(--good); }
+.tag-bad { background: var(--bad-soft); color: var(--bad); }
+.review-options { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .3rem; }
+.review-option { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem .6rem; border-radius: 8px; border: 1px solid transparent; }
+.review-option .letter {
+  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: .8rem; font-weight: 700; border: 1px solid var(--border);
+}
+.review-option.is-correct { border-color: var(--good); background: var(--good-soft); }
+.review-option.is-correct .letter { background: var(--good); border-color: var(--good); color: #fff; }
+.review-option.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
+.review-option.is-wrong .letter { background: var(--bad); border-color: var(--bad); color: #fff; }
+
 /* ---- notebook */
 .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .nb-item {

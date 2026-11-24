@@ -45,10 +45,15 @@
     };
   }
 
+  /** Results for review, numbered as on the paper (1-based); optionally only wrong + unanswered. */
+  function review(results, onlyWrong) {
+    return results.map((r, i) => ({ no: i + 1, ...r })).filter((r) => !onlyWrong || !r.correct);
+  }
+
   /** Same rules as practice: wrong/unanswered -> miss, correct -> advances a tracked 錯題. */
   function applyToNotebook(notebook, results, now) {
     return results.reduce((nb, r) => ERP.notebook.recordAnswer(nb, r.id, r.correct, now), notebook);
   }
 
-  ERP.exam = { EXAM_MIX, PASS_SCORE, POINTS_PER_QUESTION, buildPaper, score, applyToNotebook };
+  ERP.exam = { EXAM_MIX, PASS_SCORE, POINTS_PER_QUESTION, buildPaper, score, review, applyToNotebook };
 })(window.ERP = window.ERP || {});

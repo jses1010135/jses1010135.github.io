@@ -159,13 +159,67 @@
   }
 
   function viewExamResult() {
-    const r = state.session.result;
+    const s = state.session;
+    const r = s.result;
+    const wrong = r.total - r.correct;
+    const modules = Object.entries(r.byModule).map(([m, v]) =>
+      h("div", null, h("dt", null, m), h("dd", null, `${v.correct} / ${v.total}`)));
     render(
-      h("section", { class: "panel" },
+      h("section", { class: "panel exam-result" },
         h("h2", null, "抽考 · 成績"),
-        h("p", { class: "big" }, `${r.points} 分`),
+        h("p", { class: "big", "data-points": r.points }, `${r.points} 分`),
+        h("p", null,
+          h("span", { class: "badge " + (r.passed ? "badge-pass" : "badge-fail"), "data-passed": String(r.passed) },
+            r.passed ? "及格" : "不及格"),
+          h("span", { class: "muted small" }, `　及格標準 ${ERP.exam.PASS_SCORE} 分 · 每題 ${ERP.exam.POINTS_PER_QUESTION} 分`)),
+        h("dl", { class: "stats" },
+          h("div", null, h("dt", null, "答對"), h("dd", null, `${r.correct} / ${r.total}`)),
+          ...modules,
+          h("div", null, h("dt", null, "未作答"), h("dd", null, r.unanswered))),
+        wrong
+          ? h("p", { class: "muted small" }, `答錯與未作答的 ${wrong} 題已加入錯題本。`)
+          : h("p", { class: "muted small" }, "全部答對！🎉"),
         h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-primary", onclick: () => openReview(false) }, "檢討全部"),
+          h("button", { type: "button", class: "btn", disabled: !wrong, onclick: () => openReview(true) }, `只看錯題（${wrong}）`),
+          h("button", { type: "button", class: "btn", onclick: startExam }, "再考一次"),
           h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
+  }
+
+  function viewExamReview() {
+    const s = state.session;
+    const items = ERP.exam.review(s.result.results, s.reviewWrongOnly);
+    const reviewItem = (item) => {
+      const q = byId[item.id];
+      const options = LETTERS.map((letter) => {
+        let cls = "review-option";
+        if (letter === item.answer) cls += " is-correct";
+        else if (letter === item.chosen) cls += " is-wrong";
+        return h("li", { class: cls },
+          h("span", { class: "letter", "aria-hidden": "true" }, letter), h("span", null, q.options[letter]),
+          letter === item.chosen ? h("span", { class: "small" }, "（你的答案）") : null);
+      });
+      return h("li", { class: "nb-item review-item" + (item.correct ? "" : " is-missed"), "data-id": item.id },
+        h("div", { class: "nb-body" },
+          h("div", { class: "tags" },
+            h("span", { class: "tag" }, `第 ${item.no} 題`),
+            h("span", { class: "tag" }, MODULE_LABEL[q.module]),
+            h("span", { class: "tag " + (item.correct ? "tag-good" : "tag-bad") },
+              item.correct ? "答對" : item.chosen ? "答錯" : "未作答")),
+          h("p", { class: "nb-stem" }, q.stem),
+          h("ol", { class: "review-options" }, options),
+          h("p", { class: "small" },
+            `你的答案：${item.chosen || "未作答"} · 正確答案：${item.answer}`)));
+    };
+    render(
+      h("div", { class: "quiz-bar" },
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("exam-result") }, "← 回成績"),
+        h("span", null, s.reviewWrongOnly ? `只看錯題 · ${items.length} 題` : `檢討全部 · ${items.length} 題`),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => openReview(!s.reviewWrongOnly) },
+          s.reviewWrongOnly ? "改看全部" : "只看錯題")),
+      items.length
+        ? h("ol", { class: "nb-list" }, items.map(reviewItem))
+        : h("div", { class: "panel" }, h("p", null, "這次沒有錯題 🎉")));
   }
 
   function formatDate(iso) {
@@ -423,7 +477,15 @@
     const unanswered = s.ids.length - Object.keys(s.answers).length;
     if (unanswered > 0 && !window.confirm(`還有 ${unanswered} 題未作答，確定交卷？（未作答以答錯計算）`)) return;
     s.result = ERP.exam.score(s.ids, s.answers, byId);
+    state.notebook = ERP.exam.applyToNotebook(state.notebook, s.result.results, new Date());
+    persist();
     go("exam-result");
+  }
+
+  function openReview(onlyWrong) {
+    state.session.reviewWrongOnly = onlyWrong;
+    go("exam-review");
+    window.scrollTo(0, 0);
   }
 
   function removeFromNotebook(id) {
@@ -446,6 +508,7 @@
     else if (state.view === "drill-empty") viewDrillEmpty();
     else if (state.view === "exam" && state.session) viewExam();
     else if (state.view === "exam-result" && state.session && state.session.result) viewExamResult();
+    else if (state.view === "exam-review" && state.session && state.session.result) viewExamReview();
     else viewHome();
     if (state.notice) {
       root.prepend(h("p", { class: "notice", role: "status" }, state.notice, " ",

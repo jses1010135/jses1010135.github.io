@@ -87,6 +87,15 @@
     eq(E().score(ids, answers(50), byId).points, 100);
   });
 
+  test("exam: review lists all results, or only wrong + unanswered, keeping paper numbers", () => {
+    const byId = B().index(window.FIXTURE_BANK);
+    const s = E().score(PAPER, { "q-a1": "A", "q-a2": "C", "q-b1": "D" }, byId);
+    eq(E().review(s.results, false).map((r) => [r.no, r.id]),
+       [[1, "q-a1"], [2, "q-a2"], [3, "q-b1"], [4, "q-b2"]]);
+    eq(E().review(s.results, true).map((r) => [r.no, r.id, r.chosen]),
+       [[2, "q-a2", "C"], [4, "q-b2", null]]);
+  });
+
   test("exam: applyToNotebook records misses and advances streaks", () => {
     const N = window.ERP.notebook;
     const now = new Date("2026-11-25T10:00:00Z");

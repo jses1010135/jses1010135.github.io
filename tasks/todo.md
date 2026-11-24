@@ -95,7 +95,7 @@ Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
   - Verify: manual check in the browser pane (DOM has no is-correct/is-wrong or 答對/答錯 before submit), plus the regression test page
   - Files: `app/index.html`, `app/js/ui.js`, `app/css/style.css`
 
-- [ ] **Task E3: Result, review and 錯題本 update** (M) · deps: E2
+- [x] **Task E3: Result, review and 錯題本 update** (M) · deps: E2
   - Acceptance: the result shows score/100, a 及格 (≥ 70) or 不及格 badge, correct/50, and 配銷 x/40 · 共同 y/10. Review shows all 50 or 只看錯題. On submit, wrong/unanswered questions enter the 錯題本 and correct ones advance their streak. 再考一次 draws a new paper.
   - Verify: browser tests, plus a manual walkthrough (submit with a known mix of right/wrong/blank and check the score, badge and 錯題本)
   - Files: `app/js/ui.js`, `app/css/style.css`
