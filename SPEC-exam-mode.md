@@ -1,6 +1,6 @@
 # Spec Delta: 抽考模式 (Mock Exam Mode)
 
-Status: approved (2026-11-25)
+Status: implemented (2026-11-25; folded into SPEC.md V2)
 
 ## Objective
 

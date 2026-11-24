@@ -101,6 +101,6 @@ Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
   - Files: `app/js/ui.js`, `app/css/style.css`
 
 ### Checkpoint: 抽考模式 done
-- [ ] All 9 success criteria in SPEC-exam-mode.md met
-- [ ] Regression: pytest 52 pass; browser tests all green; practice, drill and 錯題本 unchanged
-- [ ] Fold the delta into SPEC.md (bump to V2) and set SPEC-exam-mode.md `Status: implemented`
+- [x] All 9 success criteria in SPEC-exam-mode.md met (browser walkthrough: 70 分 → 及格, 68 → 不及格, 15 misses → 錯題本, streak advanced)
+- [x] Regression: pytest 52 pass; browser tests 34/34; practice, drill and 錯題本 unchanged
+- [x] Fold the delta into SPEC.md (bump to V2) and set SPEC-exam-mode.md `Status: implemented`

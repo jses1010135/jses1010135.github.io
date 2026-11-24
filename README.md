@@ -10,6 +10,10 @@ Double-click `app/index.html`. It runs entirely in the browser, with no server a
 
 - **練習**: pick 配銷 / 共同 / 全部. Questions come in random order and you see right or wrong immediately.
   Keyboard: `A`–`D` or `1`–`4` to answer, `Enter` for the next question.
+- **抽考**: 50 random questions (配銷 40＋共同 10), untimed, with no feedback until you submit (交卷).
+  The result shows your score (2 points each), 及格 (≥ 70) or 不及格, and a per-module breakdown.
+  Review all questions or only the ones you missed. Wrong and unanswered questions go into the 錯題本.
+  An unfinished exam is not saved.
 - **錯題本**: lists every question you missed, with its correct answer. 「複習錯題」 drills only those.
 - Progress is saved in this browser's `localStorage` (key `erptestsys.v1`). A different browser,
   or clearing site data, starts a fresh notebook.

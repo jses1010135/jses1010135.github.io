@@ -1,6 +1,6 @@
-# Spec: ERPtestSYS — 鼎新 GP 配銷＋共同模組 練習系統 — V1
+# Spec: ERPtestSYS — 鼎新 GP 配銷＋共同模組 練習系統 — V2
 
-Status: approved; V1 implemented (pending user acceptance: file:// check and extraction report review)
+Status: V2 implemented (V1 + 抽考模式 from [SPEC-exam-mode.md](SPEC-exam-mode.md)). Pending user acceptance: file:// check and extraction report review.
 
 ## Objective
 
@@ -17,6 +17,7 @@ Build a **local quiz app** for studying for the 鼎新 (Digiwin) GP ERP certific
 4. As a student, I can drill only the questions in my 錯題本. After I answer a 錯題 correctly **2 times in a row**, it counts as mastered and leaves the active list. I can still see it under「已掌握」.
 5. As a student, I can remove a question from the 錯題本 by hand, or clear the whole notebook (with a confirmation).
 6. As a student, my 錯題本 is still there after I close and reopen the browser.
+7. *(V2)* As a student, I take a **抽考**: 50 random questions (40 配銷 + 10 共同), untimed, with no feedback until I submit. I can change answers and jump between questions. After submitting I see a score out of 100 (2 points each), 及格 (≥ 70) or 不及格, and a per-module breakdown, and I can review all questions or only the ones I missed. Wrong and unanswered questions go into my 錯題本. Details: [SPEC-exam-mode.md](SPEC-exam-mode.md).
 
 ## Source material (already in repo)
 
@@ -76,9 +77,10 @@ app/index.html               → single-page app shell
 app/css/style.css
 app/js/bank.js               → question bank access and filtering (pure functions)
 app/js/notebook.js           → 錯題本 state and rules (pure functions + storage adapter)
+app/js/exam.js               → 抽考: paper drawing, scoring, pass mark, review (pure functions)
 app/js/ui.js                 → DOM rendering and event wiring
 app/data/questions.js        → generated bank
-app/tests/test.html          → in-browser test runner for bank.js and notebook.js
+app/tests/test.html          → in-browser test runner for bank.js, notebook.js and exam.js
 ```
 
 ## Data Model
@@ -126,7 +128,7 @@ export function recordAnswer(notebook, questionId, isCorrect, now) {
 (The `export` keyword is for illustration only. The files attach to a single `window.ERP` namespace, because the app runs from `file://`.)
 
 - camelCase for JS and snake_case for Python. 2-space indent in JS and 4-space in Python.
-- Logic stays in pure functions (`bank.js`, `notebook.js`). Only `ui.js` touches the DOM or `localStorage`.
+- Logic stays in pure functions (`bank.js`, `notebook.js`, `exam.js`). Only `ui.js` touches the DOM or `localStorage`.
 - UI text is in Traditional Chinese (繁體中文). Code and comments are in English.
 
 ## Testing Strategy
@@ -152,10 +154,11 @@ export function recordAnswer(notebook, questionId, isCorrect, now) {
 7. 錯題本 drill mode serves only active (non-mastered) 錯題 and shows an empty state when there are none.
 8. Questions marked `needsImage` are left out of practice by default and are listed in the extraction report.
 9. All pytest and browser tests pass.
+10. *(V2)* 抽考 meets the success criteria in [SPEC-exam-mode.md](SPEC-exam-mode.md): exact 40 + 10 draw, no correctness shown before submit, score = correct × 2, 及格 at 70 inclusive, 錯題本 updated on submit, no storage schema change.
 
 ## Out of Scope (Deferred to V2+)
 
-- **Timed mock exam** (50 questions, scored ×2): V1 is focused on the 錯題本 workflow.
+- **Exam timer, exam history and score trends, resuming an unfinished exam, choosing the exam mix:** deferred in SPEC-exam-mode.md (history and resuming would change the storage schema).
 - **Progress statistics and charts:** wait until the basic loop is in use.
 - **Chapter filter:** chapter labels are incomplete and don't match across the source files.
 - **Question explanations (解析):** the sources have no explanations, so they would need to be written.
