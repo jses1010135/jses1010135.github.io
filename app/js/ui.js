@@ -9,7 +9,38 @@
   const byId = bankData ? ERP.bank.index(bankData) : {};
   const root = document.getElementById("app");
 
-  const state = { view: "home", session: null };
+  // ---------------------------------------------------------------- notebook persistence
+
+  function browserStorage() {
+    try {
+      return window.localStorage; // accessing it can throw (privacy settings)
+    } catch (e) {
+      return null;
+    }
+  }
+
+  const memoryStorage = {
+    data: {},
+    getItem(k) { return k in this.data ? this.data[k] : null; },
+    setItem(k, v) { this.data[k] = String(v); },
+  };
+  const storage = browserStorage() || memoryStorage;
+  const loaded = ERP.notebook.load(storage);
+
+  const state = {
+    view: "home",
+    session: null,
+    notebook: loaded.notebook,
+    notice: loaded.unavailable || storage === memoryStorage
+      ? "瀏覽器不允許儲存資料，錯題本只會保留到關閉頁面為止。"
+      : loaded.reset ? "先前儲存的錯題本資料已損毀或版本不符，部分或全部資料已重設。" : null,
+  };
+
+  function persist() {
+    if (!ERP.notebook.save(storage, state.notebook)) {
+      state.notice = "無法儲存錯題本（儲存空間不足或被瀏覽器封鎖），本次的變更在關閉頁面後會遺失。";
+    }
+  }
 
   // ---------------------------------------------------------------- DOM helper
 
@@ -76,6 +107,7 @@
       feedback = right
         ? ["✔ 答對了！"]
         : [`✘ 答錯了，正確答案是 ${q.answer}`, h("span", { class: "note" }, q.options[q.answer])];
+      if (s.notebookNote) feedback.push(h("span", { class: "note" }, s.notebookNote));
     }
 
     render(
@@ -146,10 +178,26 @@
     const s = state.session;
     if (!s || s.selected !== null) return;
     const q = byId[s.queue[s.pos]];
+    const right = ERP.bank.isCorrect(q, letter);
     s.selected = letter;
-    if (ERP.bank.isCorrect(q, letter)) s.correct++;
+    if (right) s.correct++;
     else s.wrong++;
+
+    const before = state.notebook[q.id];
+    state.notebook = ERP.notebook.recordAnswer(state.notebook, q.id, right, new Date());
+    const after = state.notebook[q.id];
+    s.notebookNote = notebookNote(before, after, right);
+    if (after !== before) persist();
     draw();
+  }
+
+  function notebookNote(before, after, right) {
+    if (!right) {
+      return before ? `已在錯題本中（累計答錯 ${after.wrongCount} 次）` : "已加入錯題本";
+    }
+    if (!before || before.mastered) return null;
+    if (after.mastered) return `錯題本：連續答對 ${ERP.notebook.MASTERY_STREAK} 次，已移到「已掌握」🎉`;
+    return `錯題本：連續答對 ${after.streak} / ${ERP.notebook.MASTERY_STREAK} 次`;
   }
 
   function next() {
@@ -158,6 +206,7 @@
     if (s.pos + 1 >= s.queue.length) return go("summary");
     s.pos++;
     s.selected = null;
+    s.notebookNote = null;
     draw();
   }
 
@@ -165,6 +214,9 @@
     if (state.view === "quiz" && state.session) viewQuiz();
     else if (state.view === "summary" && state.session) viewSummary();
     else viewHome();
+    if (state.notice) {
+      root.prepend(h("p", { class: "notice", role: "status" }, state.notice));
+    }
   }
 
   // ---------------------------------------------------------------- keyboard

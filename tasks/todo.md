@@ -39,7 +39,7 @@ Source: [plan.md](plan.md) · Spec: [../SPEC.md](../SPEC.md)
   - Note: headless Edge produces no output on this machine, so verification runs in the browser pane against `python -m http.server` (config in `.claude/launch.json`). Script loading is identical to `file://`: classic scripts only, no modules, no fetch.
   - Files: `app/index.html`, `app/css/style.css`, `app/js/bank.js`, `app/js/ui.js`, `app/tests/test.html`
 
-- [ ] **Task 6: Notebook state and persistence** (S–M) · deps: T5
+- [x] **Task 6: Notebook state and persistence** (S–M) · deps: T5
   - Acceptance: a wrong answer adds an entry. Two correct answers in a row set mastered. A wrong answer resets the streak. A correct answer on an untracked question changes nothing. The 錯題本 survives a reload (`erptestsys.v1`).
   - Verify: browser tests, plus a reload check
   - Files: `app/js/notebook.js`, `app/js/ui.js`, `app/tests/test.html`
