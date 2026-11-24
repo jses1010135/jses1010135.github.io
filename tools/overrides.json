@@ -1,4 +1,25 @@
 {
-  "fix": {},
+  "fix": {
+    "q-320f32f2": {"exclude": true, "reason": "duplicate of q-5e790b05 (teacher handbook)"},
+    "q-da7865bd": {"exclude": true, "reason": "image version of q-b26dcc11"},
+    "q-80fccbbb": {"exclude": true, "reason": "duplicate of q-fb9d6ef1 (teacher handbook)"},
+    "q-4079fe37": {"exclude": true, "reason": "duplicate of q-837abd8c (teacher handbook)"},
+    "q-a7674f74": {"exclude": true, "reason": "image version of q-c158ff80"},
+    "q-82d6f4ec": {"exclude": true, "reason": "duplicate of q-d196fc07 (teacher handbook)"},
+    "q-8ebcb1e2": {"exclude": true, "reason": "duplicate of q-ff2f7663 (teacher handbook)"},
+    "q-08abe2ca": {"exclude": true, "reason": "duplicate of q-10ad78ca (teacher handbook); both need an image"},
+    "q-dae7de2b": {"exclude": true, "reason": "duplicate of q-83941fbe: 藍綠色 = 孔雀綠色, same example and answer"},
+    "q-0ee9016f": {"exclude": true, "reason": "duplicate of q-0fd115c2 (teacher handbook)"},
+    "q-5a948678": {"exclude": true, "reason": "duplicate of q-bd58ead7 (3 sources)"},
+    "q-ee63f6e5": {"exclude": true, "reason": "duplicate of q-06489152; stray space in option C"},
+    "q-56c35d1b": {"exclude": true, "reason": "duplicate of q-362d2d29"},
+    "q-5ebd6e56": {"exclude": true, "reason": "duplicate of q-ef25f18b"},
+    "q-38d0c506": {"exclude": true, "reason": "duplicate of q-334c5a56; stray space in stem"},
+    "q-b6bda813": {"exclude": true, "reason": "duplicate of q-efc36ad2; stray space in stem"},
+    "q-3423d16b": {"exclude": true, "reason": "duplicate of q-4d8af15e"},
+    "q-b91f207b": {"exclude": true, "reason": "duplicate of q-67fe3517"},
+    "q-251293da": {"exclude": true, "reason": "duplicate of q-a910dc99"},
+    "q-c9e21f7a": {"exclude": true, "reason": "duplicate of q-5e820430; stray space in stem"}
+  },
   "add": []
 }

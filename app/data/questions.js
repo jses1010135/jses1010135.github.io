@@ -1623,24 +1623,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-0ee9016f",
-  "module": "共同",
-  "chapter": "第五章",
-  "stem": "調整報表寬度時，WF ERP系統會出現何種顏色的直線表示",
-  "options": {
-   "A": "紅色",
-   "B": "藍色",
-   "C": "綠色",
-   "D": "黃色"
-  },
-  "answer": "A",
-  "sources": [
-   "1.ERP基礎觀念及導入篇.pdf#12",
-   "2.共同模組-鼎新GP4(範例試題).pdf#12"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-d5dc12b0",
   "module": "共同",
   "chapter": "第五章",
@@ -1895,24 +1877,6 @@ window.QUESTION_BANK = [
    "1.配銷模組課堂測驗題.pdf#8",
    "2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#8",
    "4.配銷模組 (1).pdf#7"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-4079fe37",
-  "module": "配銷",
-  "chapter": "第四章",
-  "stem": "訂單如果已經交貨完成，單身欄位【結案碼】是呈現什麼狀態",
-  "options": {
-   "A": "Y：自動結案",
-   "B": "N：未結案",
-   "C": "y：指定結案",
-   "D": "n：未出貨"
-  },
-  "answer": "A",
-  "sources": [
-   "1.配銷模組課堂測驗題.pdf#9",
-   "2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#9"
   ],
   "needsImage": false
  },
@@ -2545,23 +2509,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-08abe2ca",
-  "module": "共同",
-  "chapter": null,
-  "stem": "在 WF ERP GP 系統中，資料欄位呈現孔雀綠色，那麼其顏色意義為何？（請參閱附圖作答）",
-  "options": {
-   "A": "新增狀態時，離開該欄位後就不可修改",
-   "B": "資料存檔後就不可修改",
-   "C": "資料確認後就不可修改",
-   "D": "資料存檔後若有權限仍可修改"
-  },
-  "answer": "B",
-  "sources": [
-   "2.共同模組-鼎新GP4(範例試題).pdf#3"
-  ],
-  "needsImage": true
- },
- {
   "id": "q-6848c655",
   "module": "共同",
   "chapter": null,
@@ -2577,23 +2524,6 @@ window.QUESTION_BANK = [
    "2.共同模組-鼎新GP4(範例試題).pdf#16"
   ],
   "needsImage": false
- },
- {
-  "id": "q-da7865bd",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "在「訂單轉採購單複製作業」時，如附圖需求日計算方式依「前置天數推算」，其中的前置天數該在下列哪一個基本資料設定？（請參閱附圖作答）",
-  "options": {
-   "A": "品號資料建立作業",
-   "B": "客戶資料建立作業",
-   "C": "供應廠商資料建立作業",
-   "D": "單據性質設定作業"
-  },
-  "answer": "A",
-  "sources": [
-   "2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#6"
-  ],
-  "needsImage": true
  },
  {
   "id": "q-b789b4c3",
@@ -2645,23 +2575,6 @@ window.QUESTION_BANK = [
    "2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#23"
   ],
   "needsImage": false
- },
- {
-  "id": "q-a7674f74",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "在執行「廠商交貨/品質評等作業」後，如圖以下哪一作業無法表示出評等結果？（請參閱附圖作答）",
-  "options": {
-   "A": "供應廠商資建立作業",
-   "B": "廠商進貨統計表",
-   "C": "廠商 ABC 分析表",
-   "D": "廠商進貨異常表"
-  },
-  "answer": "D",
-  "sources": [
-   "2.鼎新ERP軟體應用-配銷模組(鼎新GP4).pdf#34"
-  ],
-  "needsImage": true
  },
  {
   "id": "q-a16af5e1",
@@ -3592,23 +3505,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-dae7de2b",
-  "module": "共同",
-  "chapter": null,
-  "stem": "請問若欄位呈現藍綠色其意義為何(例如：採購單建立作業中的採購單單號)？",
-  "options": {
-   "A": "新增狀態時，離開該欄位後就不可修改",
-   "B": "資料存檔後，就不能修改",
-   "C": "資料確認後，就不能修改",
-   "D": "資料存檔後，如果有權限還是可以修改"
-  },
-  "answer": "B",
-  "sources": [
-   "3.共同科.pdf#5"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-523cb0c2",
   "module": "共同",
   "chapter": null,
@@ -4120,23 +4016,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-5ebd6e56",
-  "module": "共同",
-  "chapter": null,
-  "stem": "ERP 報表格式可以有類似於 EXCEL 的凍結窗格的功能,下列何者正確?",
-  "options": {
-   "A": "處理縮排",
-   "B": "對齊用十字線",
-   "C": "折行",
-   "D": "固定欄位"
-  },
-  "answer": "D",
-  "sources": [
-   "3.共同科.pdf#40"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-f9199291",
   "module": "共同",
   "chapter": null,
@@ -4426,23 +4305,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-38d0c506",
-  "module": "共同",
-  "chapter": null,
-  "stem": "MRP 物料需求計畫中所談的是供需平衡的用料計畫，下列何者是屬於需求 的來源？",
-  "options": {
-   "A": "請購量",
-   "B": "客戶訂單",
-   "C": "可用庫存量",
-   "D": "製令的生產品"
-  },
-  "answer": "B",
-  "sources": [
-   "3.共同科.pdf#59"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-d48e80ca",
   "module": "共同",
   "chapter": null,
@@ -4473,23 +4335,6 @@ window.QUESTION_BANK = [
   "answer": "D",
   "sources": [
    "3.共同科.pdf#62"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-b6bda813",
-  "module": "共同",
-  "chapter": null,
-  "stem": "MRP 物料需求計畫中所談的是供需平衡的用料計畫，下列何者不屬於供 給的來源？",
-  "options": {
-   "A": "採購單",
-   "B": "客戶訂單",
-   "C": "製令的生產品",
-   "D": "可用庫存量"
-  },
-  "answer": "B",
-  "sources": [
-   "3.共同科.pdf#63"
   ],
   "needsImage": false
  },
@@ -4847,23 +4692,6 @@ window.QUESTION_BANK = [
   "answer": "C",
   "sources": [
    "3.共同科.pdf#84"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-c9e21f7a",
-  "module": "共同",
-  "chapter": null,
-  "stem": "企業推動 ERP 時，MIS 資訊單位階層若只屬於課層級（低階主管層級）， 我們擔心會面臨哪些問題",
-  "options": {
-   "A": "當 ERP 推動發生資源瓶頸時，擔心人微言輕，建言不容易被採納",
-   "B": "當發生作業或流程調整時協調的執行權力不足",
-   "C": "當 ERP 推動發生延遲或異常時，需要組織動員支援的時效不佳",
-   "D": "以上皆是"
-  },
-  "answer": "D",
-  "sources": [
-   "3.共同科.pdf#85"
   ],
   "needsImage": false
  },
@@ -5736,23 +5564,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-3423d16b",
-  "module": "共同",
-  "chapter": null,
-  "stem": "以下何者非 ERP 系統導入效益",
-  "options": {
-   "A": "企業流程 BPR 的最佳時機",
-   "B": "可利用 ERP 來執行內部控制",
-   "C": "利用 IT 技術快速處理大量資料",
-   "D": "降低離職率"
-  },
-  "answer": "D",
-  "sources": [
-   "4.共同科(GP).pdf#10"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-ef25f18b",
   "module": "共同",
   "chapter": null,
@@ -5834,23 +5645,6 @@ window.QUESTION_BANK = [
   "answer": "A",
   "sources": [
    "4.共同科(GP).pdf#16"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-b91f207b",
-  "module": "共同",
-  "chapter": null,
-  "stem": "衡量企業 e 化程度的指標，下列何者為非",
-  "options": {
-   "A": "流程 e 化的比率",
-   "B": "表單 e 化的比率",
-   "C": "網路頻寬",
-   "D": "上下游廠商的 e 化整合程度"
-  },
-  "answer": "C",
-  "sources": [
-   "4.共同科(GP).pdf#17"
   ],
   "needsImage": false
  },
@@ -6004,23 +5798,6 @@ window.QUESTION_BANK = [
   "answer": "D",
   "sources": [
    "4.共同科(GP).pdf#28"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-251293da",
-  "module": "共同",
-  "chapter": null,
-  "stem": "可藉 ERP 系統導入，來衡量財務效能的可用指標，以下何者為非",
-  "options": {
-   "A": "應收帳款結帳時效",
-   "B": "間接人員生產力或產值",
-   "C": "資金或現金週轉率",
-   "D": "產品成本的可信度"
-  },
-  "answer": "D",
-  "sources": [
-   "4.共同科(GP).pdf#30"
   ],
   "needsImage": false
  },
@@ -6365,23 +6142,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-ee63f6e5",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "下列何者情況描述適合將採購單指定結案",
-  "options": {
-   "A": "廠商已經完全交貨就需要執行指定結案",
-   "B": "廠商只要完成 80%的交貨量即可執行指定結案",
-   "C": "向廠商取消訂 購時就可以執行指定結案",
-   "D": "採購單據只要登錄錯誤尚未確認前，可以執行指定結案"
-  },
-  "answer": "C",
-  "sources": [
-   "4.配銷模組 (1).pdf#9"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-31930a9f",
   "module": "配銷",
   "chapter": null,
@@ -6515,23 +6275,6 @@ window.QUESTION_BANK = [
   "answer": "B",
   "sources": [
    "4.配銷模組 (1).pdf#17"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-56c35d1b",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "以下那一功能不是庫存系統的範圍",
-  "options": {
-   "A": "兩倉庫間的轉撥",
-   "B": "其他入庫單管理",
-   "C": "循環盤點",
-   "D": "庫存品不良維修管理"
-  },
-  "answer": "D",
-  "sources": [
-   "4.配銷模組 (1).pdf#18"
   ],
   "needsImage": false
  },
@@ -7286,40 +7029,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-8ebcb1e2",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "以下那一功能不是庫存系統的範圍？",
-  "options": {
-   "A": "借出管理",
-   "B": "不良品維修",
-   "C": "調撥作業",
-   "D": "盤點管理"
-  },
-  "answer": "B",
-  "sources": [
-   "5.配銷模組.pdf#2"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-80fccbbb",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "有關接單出貨的流程者順序一般為何？A.報價 B.客戶訂單 C.銷貨單 D.折讓單 E.收款單 F.結帳單",
-  "options": {
-   "A": "ABCDFE",
-   "B": "ACDBEF",
-   "C": "ABCDEF",
-   "D": "ABEFCD"
-  },
-  "answer": "A",
-  "sources": [
-   "5.配銷模組.pdf#4"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-1bce079d",
   "module": "配銷",
   "chapter": null,
@@ -7354,23 +7063,6 @@ window.QUESTION_BANK = [
   "needsImage": false
  },
  {
-  "id": "q-320f32f2",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "『品號資料建立作業』有關【品號屬性】這個欄位的意義，下列何者為非？",
-  "options": {
-   "A": "P:採購件，表示這個料件如果缺料，要向供應廠商購買",
-   "B": "M:件表示這個料件是廠內生產製造出來的",
-   "C": "Y 虛設料件表示這個品號不可以領料出庫",
-   "D": "S:件表示這個料件是國外進口的料件"
-  },
-  "answer": "D",
-  "sources": [
-   "5.配銷模組.pdf#17"
-  ],
-  "needsImage": false
- },
- {
   "id": "q-bf273333",
   "module": "配銷",
   "chapter": null,
@@ -7401,23 +7093,6 @@ window.QUESTION_BANK = [
   "answer": "D",
   "sources": [
    "5.配銷模組.pdf#29"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-82d6f4ec",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "公司研發人員自倉庫領取 5PCS 原料進行研究，公司人員輸入一張庫存異動單紀錄領出動作，請問是哪一個時點將庫存數量扣除？",
-  "options": {
-   "A": "新增",
-   "B": "存檔",
-   "C": "確認",
-   "D": "月結"
-  },
-  "answer": "C",
-  "sources": [
-   "5.配銷模組.pdf#38"
   ],
   "needsImage": false
  },
@@ -7503,23 +7178,6 @@ window.QUESTION_BANK = [
   "answer": "A",
   "sources": [
    "5.配銷模組.pdf#61"
-  ],
-  "needsImage": false
- },
- {
-  "id": "q-5a948678",
-  "module": "配銷",
-  "chapter": null,
-  "stem": "以下何者不是訂單系統的範圍？",
-  "options": {
-   "A": "報價單管理",
-   "B": "訂單管理",
-   "C": "訂單變更管理",
-   "D": "客戶維修品的進度追蹤"
-  },
-  "answer": "D",
-  "sources": [
-   "5.配銷模組.pdf#62"
   ],
   "needsImage": false
  },
