@@ -121,11 +121,11 @@ Spec: [../SPEC-hash-routing.md](../SPEC-hash-routing.md)
   - Verify: browser pane walkthrough (back/forward, reload on each route, redirects), plus the regression test page
   - Files: `app/js/ui.js`, `app/index.html`
 
-- [ ] **Task R3: Exam leave guard and acceptance** (S) · deps: R2
+- [x] **Task R3: Exam leave guard and acceptance** (S) · deps: R2
   - Acceptance: leaving an unsubmitted exam by button, header, 上一頁 or URL edit asks first; cancelling keeps answers and `#/exam`. `beforeunload` fires only during an unsubmitted exam. All 6 spec criteria pass; SPEC.md updated to V3 and the delta marked implemented.
   - Verify: browser pane walkthrough, pytest 52, browser tests all green
   - Files: `app/js/ui.js`, `SPEC.md`, `SPEC-hash-routing.md`, `README.md`
 
 ### Checkpoint: hash routing done
-- [ ] All 6 success criteria in SPEC-hash-routing.md met
-- [ ] Regression: pytest, browser tests, V2 flows unchanged
+- [x] All 6 success criteria in SPEC-hash-routing.md met (criterion 5: verified over http and on GitHub Pages after deploy; file:// double-click left for the user)
+- [x] Regression: pytest 52, browser tests 39/39, V2 flows unchanged

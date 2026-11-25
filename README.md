@@ -15,6 +15,8 @@ Double-click `app/index.html`. It runs entirely in the browser, with no server a
   Review all questions or only the ones you missed. Wrong and unanswered questions go into the 錯題本.
   An unfinished exam is not saved.
 - **錯題本**: lists every question you missed, with its correct answer. 「複習錯題」 drills only those.
+- Every screen has its own URL (for example `#/exam`, `#/notebook`), so the browser's 上一頁/下一頁 and bookmarks work.
+  Leaving an exam before 交卷 asks first; reloading starts a new round.
 - Progress is saved in this browser's `localStorage` (key `erptestsys.v1`). A different browser,
   or clearing site data, starts a fresh notebook.
 - Questions that need a picture (「請參閱附圖」) are left out of practice. The source PDFs' pictures

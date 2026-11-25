@@ -1,6 +1,6 @@
-# Spec: ERPtestSYS — 鼎新 GP 配銷＋共同模組 練習系統 — V2
+# Spec: ERPtestSYS — 鼎新 GP 配銷＋共同模組 練習系統 — V3
 
-Status: V2 implemented (V1 + 抽考模式 from [SPEC-exam-mode.md](SPEC-exam-mode.md)). Pending user acceptance: file:// check and extraction report review.
+Status: V3 implemented (V1 + 抽考模式 from [SPEC-exam-mode.md](SPEC-exam-mode.md) + per-screen URLs from [SPEC-hash-routing.md](SPEC-hash-routing.md)). Pending user acceptance: file:// check.
 
 ## Objective
 
@@ -18,6 +18,7 @@ Build a **local quiz app** for studying for the 鼎新 (Digiwin) GP ERP certific
 5. As a student, I can remove a question from the 錯題本 by hand, or clear the whole notebook (with a confirmation).
 6. As a student, my 錯題本 is still there after I close and reopen the browser.
 7. *(V2)* As a student, I take a **抽考**: 50 random questions (40 配銷 + 10 共同), untimed, with no feedback until I submit. I can change answers and jump between questions. After submitting I see a score out of 100 (2 points each), 及格 (≥ 70) or 不及格, and a per-module breakdown, and I can review all questions or only the ones I missed. Wrong and unanswered questions go into my 錯題本. Details: [SPEC-exam-mode.md](SPEC-exam-mode.md).
+8. *(V3)* As a student, every screen has its own URL (`#/practice/dist`, `#/exam`, `#/notebook`, …), so 上一頁/下一頁, bookmarks and reload work like separate pages. Leaving an unsubmitted exam by any route asks first. Details: [SPEC-hash-routing.md](SPEC-hash-routing.md).
 
 ## Source material (already in repo)
 
@@ -78,9 +79,10 @@ app/css/style.css
 app/js/bank.js               → question bank access and filtering (pure functions)
 app/js/notebook.js           → 錯題本 state and rules (pure functions + storage adapter)
 app/js/exam.js               → 抽考: paper drawing, scoring, pass mark, review (pure functions)
+app/js/router.js             → hash routes: parse(hash) / href(route) (pure functions)
 app/js/ui.js                 → DOM rendering and event wiring
 app/data/questions.js        → generated bank
-app/tests/test.html          → in-browser test runner for bank.js, notebook.js and exam.js
+app/tests/test.html          → in-browser test runner for bank.js, notebook.js, exam.js and router.js
 ```
 
 ## Data Model
@@ -128,7 +130,7 @@ export function recordAnswer(notebook, questionId, isCorrect, now) {
 (The `export` keyword is for illustration only. The files attach to a single `window.ERP` namespace, because the app runs from `file://`.)
 
 - camelCase for JS and snake_case for Python. 2-space indent in JS and 4-space in Python.
-- Logic stays in pure functions (`bank.js`, `notebook.js`, `exam.js`). Only `ui.js` touches the DOM or `localStorage`.
+- Logic stays in pure functions (`bank.js`, `notebook.js`, `exam.js`, `router.js`). Only `ui.js` touches the DOM or `localStorage`.
 - UI text is in Traditional Chinese (繁體中文). Code and comments are in English.
 
 ## Testing Strategy
@@ -155,6 +157,7 @@ export function recordAnswer(notebook, questionId, isCorrect, now) {
 8. Questions marked `needsImage` are left out of practice by default and are listed in the extraction report.
 9. All pytest and browser tests pass.
 10. *(V2)* 抽考 meets the success criteria in [SPEC-exam-mode.md](SPEC-exam-mode.md): exact 40 + 10 draw, no correctness shown before submit, score = correct × 2, 及格 at 70 inclusive, 錯題本 updated on submit, no storage schema change.
+11. *(V3)* Routing meets the success criteria in [SPEC-hash-routing.md](SPEC-hash-routing.md): one URL per screen, back/forward between screens (never per question, never into a finished round), redirects for data-less routes, leave-exam confirmation by any route, `beforeunload` during an exam.
 
 ## Out of Scope (Deferred to V2+)
 

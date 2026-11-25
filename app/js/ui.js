@@ -389,7 +389,15 @@
     else location.hash = target;
   }
 
+  const LEAVE_EXAM = "放棄這次抽考？作答內容不會保存。";
+
+  /** In-app buttons ask before touching the URL, so a cancelled leave leaves no history entry.
+   *  (上一頁 and edited URLs change the URL first; onRoute handles those.) */
   function goHome() {
+    if (examInProgress()) {
+      if (!window.confirm(LEAVE_EXAM)) return;
+      state.session = null;
+    }
     navigate({ view: "home" });
   }
 
@@ -410,7 +418,7 @@
 
     // Leaving an unsubmitted exam — by button, header, 上一頁 or an edited URL — needs confirmation.
     if (examInProgress() && route.view !== "exam") {
-      if (!window.confirm("放棄這次抽考？作答內容不會保存。")) {
+      if (!window.confirm(LEAVE_EXAM)) {
         // Put the exam URL back without firing hashchange (which would ask again).
         history.pushState(null, "", ERP.router.href({ view: "exam" }));
         return;
@@ -623,6 +631,12 @@
 
   document.querySelector("[data-nav=home]").addEventListener("click", goHome);
   window.addEventListener("hashchange", onRoute);
+  // Reload or close during an unsubmitted exam: let the browser ask "leave site?".
+  window.addEventListener("beforeunload", (e) => {
+    if (!examInProgress()) return;
+    e.preventDefault();
+    e.returnValue = ""; // older browsers need returnValue set to show the prompt
+  });
 
   // ---------------------------------------------------------------- start
 

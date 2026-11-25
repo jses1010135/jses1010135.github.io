@@ -1,6 +1,6 @@
 # Spec Delta: 每個功能有自己的網址 (Hash Routing)
 
-Status: approved (2026-11-25)
+Status: implemented (2026-11-25; folded into SPEC.md V3)
 
 ## Objective
 
