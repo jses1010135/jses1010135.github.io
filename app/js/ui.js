@@ -60,8 +60,10 @@
     return el;
   }
 
+  /** Views pass `cond ? node : null` for optional parts; drop those like h() does.
+   *  (replaceChildren would otherwise print them as the text "null".) */
   function render(...nodes) {
-    root.replaceChildren(...nodes);
+    root.replaceChildren(...nodes.filter((n) => n !== null && n !== undefined && n !== false));
   }
 
   // ---------------------------------------------------------------- views
