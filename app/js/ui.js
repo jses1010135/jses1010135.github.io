@@ -26,16 +26,28 @@
   };
   const storage = browserStorage() || memoryStorage;
   const loaded = ERP.notebook.load(storage);
+  const loadedProgress = ERP.progress.load(storage);
 
   const state = {
     route: ERP.router.parse(location.hash),
     session: null,
     fresh: false,       // next route change must start a new round (set by "start" buttons)
     notebook: loaded.notebook,
+    progress: loadedProgress.record,   // { [questionId]: true } for every question ever answered
     notice: loaded.unavailable || storage === memoryStorage
       ? "瀏覽器不允許儲存資料，錯題本只會保留到關閉頁面為止。"
-      : loaded.reset ? "先前儲存的錯題本資料已損毀或版本不符，部分或全部資料已重設。" : null,
+      : loaded.reset ? "先前儲存的錯題本資料已損毀或版本不符，部分或全部資料已重設。"
+      : loadedProgress.reset ? "先前儲存的練習進度已損毀或版本不符，部分或全部資料已重設。" : null,
   };
+
+  /** Record ids as practiced; saves only when something changed. */
+  function markPracticed(ids) {
+    const before = state.progress;
+    state.progress = ids.reduce(ERP.progress.markAnswered, state.progress);
+    if (state.progress !== before && !ERP.progress.save(storage, state.progress)) {
+      state.notice = "無法儲存練習進度（儲存空間不足或被瀏覽器封鎖），關閉頁面後會遺失。";
+    }
+  }
 
   function persist() {
     if (!ERP.notebook.save(storage, state.notebook)) {
@@ -71,11 +83,19 @@
 
   function viewHome() {
     const counts = ERP.bank.counts(bankData);
+    const progress = ERP.progress.counts(state.progress, bankData);
     const imageOnly = bankData.length - counts.all;
-    const moduleCard = (module) =>
-      h("button", { type: "button", class: "card", "data-module": module, onclick: () => navigate({ view: "practice", module }, { fresh: true }) },
+    const moduleCard = (module) => {
+      const p = progress[module];
+      const pct = p.total ? Math.round((p.practiced / p.total) * 100) : 0;
+      return h("button", { type: "button", class: "card", "data-module": module, onclick: () => navigate({ view: "practice", module }, { fresh: true }) },
         h("span", { class: "card-title" }, MODULE_LABEL[module]),
-        h("span", { class: "card-meta" }, `${counts[module]} 題 · 隨機出題`));
+        h("span", { class: "card-meta" }, `${counts[module]} 題 · 隨機出題`),
+        h("span", { class: "card-meta card-progress", "data-progress": module },
+          `已練習 ${p.practiced} / ${p.total} 題（${pct}%）`),
+        h("span", { class: "progress-track", "aria-hidden": "true" },
+          h("span", { class: "progress-fill", style: `width: ${pct}%` })));
+    };
 
     const nb = ERP.notebook.entries(state.notebook, byId);
     render(
@@ -493,6 +513,7 @@
     s.selected = letter;
     if (right) s.correct++;
     else s.wrong++;
+    markPracticed([q.id]);
 
     const before = state.notebook[q.id];
     state.notebook = ERP.notebook.recordAnswer(state.notebook, q.id, right, new Date());
@@ -558,6 +579,7 @@
     s.result = ERP.exam.score(s.ids, s.answers, byId);
     state.notebook = ERP.exam.applyToNotebook(state.notebook, s.result.results, new Date());
     persist();
+    markPracticed(s.result.results.filter((r) => r.chosen !== null).map((r) => r.id));
     navigate({ view: "exam-result" }, { replace: true }); // 上一頁 from the result skips the finished exam
   }
 

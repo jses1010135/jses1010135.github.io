@@ -85,6 +85,8 @@ h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
 .card:hover { border-color: var(--accent); }
 .card-title { display: block; font-weight: 700; font-size: 1.05rem; }
 .card-meta { display: block; color: var(--muted); font-size: .9rem; margin-top: .2rem; }
+.progress-track { display: block; height: 4px; margin-top: .45rem; border-radius: 2px; background: var(--border); overflow: hidden; }
+.progress-fill { display: block; height: 100%; background: var(--good); }
 .card-accent { border-left: 4px solid var(--bad); }
 
 /* ---- quiz */
