@@ -579,7 +579,7 @@
     s.result = ERP.exam.score(s.ids, s.answers, byId);
     state.notebook = ERP.exam.applyToNotebook(state.notebook, s.result.results, new Date());
     persist();
-    markPracticed(s.result.results.filter((r) => r.chosen !== null).map((r) => r.id));
+    markPracticed(s.result.results.map((r) => r.id));   // every question drawn, answered or not
     navigate({ view: "exam-result" }, { replace: true }); // 上一頁 from the result skips the finished exam
   }
 

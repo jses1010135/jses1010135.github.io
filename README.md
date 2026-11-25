@@ -16,7 +16,8 @@ Double-click `app/index.html`. It runs entirely in the browser, with no server a
   An unfinished exam is not saved.
 - **錯題本**: lists every question you missed, with its correct answer. 「複習錯題」 drills only those.
 - **已練習 / 總題數**: each practice card on the home page shows how many of its questions you have
-  answered at least once (in practice, 複習錯題 or an exam; unanswered exam questions don't count).
+  practiced: answered in practice or 複習錯題 (right or wrong), or drawn in a submitted exam
+  (unanswered questions included).
 - Every screen has its own URL (for example `#/exam`, `#/notebook`), so the browser's 上一頁/下一頁 and bookmarks work.
   Leaving an exam before 交卷 asks first; reloading starts a new round.
 - Progress is saved in this browser's `localStorage` (keys `erptestsys.v1` for the 錯題本 and
