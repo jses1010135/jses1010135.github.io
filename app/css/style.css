@@ -147,7 +147,10 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .option.is-selected { border-color: var(--accent); background: var(--accent-soft); }
 .option.is-selected .letter { background: var(--accent); border-color: var(--accent); color: #fff; }
 .exam-actions { justify-content: space-between; }
-.exam-actions .btn-primary { margin-left: auto; }
+.submit-bar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 1rem;
+  margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border);
+}
 .nav-panel { margin-top: 1.25rem; }
 .nav-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .35rem; }
 .nav-cell {

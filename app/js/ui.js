@@ -151,14 +151,17 @@
         h("ol", { class: "options" }, optionButtons),
         h("div", { class: "actions exam-actions" },
           h("button", { type: "button", class: "btn", disabled: s.pos === 0, onclick: () => moveExam(s.pos - 1) }, "← 上一題"),
-          h("button", { type: "button", class: "btn", disabled: s.pos === s.ids.length - 1, onclick: () => moveExam(s.pos + 1) }, "下一題 →"),
-          h("button", { type: "button", class: "btn btn-primary", "data-submit-exam": true, onclick: submitExam }, "交卷"))),
+          h("button", { type: "button", class: "btn", disabled: s.pos === s.ids.length - 1, onclick: () => moveExam(s.pos + 1) }, "下一題 →"))),
+      h("p", { class: "hint" }, "鍵盤：", h("kbd", null, "A"), "–", h("kbd", null, "D"), " 或 ",
+        h("kbd", null, "1"), "–", h("kbd", null, "4"), " 選答（可改），", h("kbd", null, "←"), " ",
+        h("kbd", null, "→"), " 切換題目"),
       h("nav", { class: "section nav-panel", "aria-label": "題號" },
         h("h2", { class: "small muted" }, "題號（藍色為已作答）"),
         h("div", { class: "nav-grid" }, cells)),
-      h("p", { class: "hint" }, "鍵盤：", h("kbd", null, "A"), "–", h("kbd", null, "D"), " 或 ",
-        h("kbd", null, "1"), "–", h("kbd", null, "4"), " 選答（可改），", h("kbd", null, "←"), " ",
-        h("kbd", null, "→"), " 切換題目"));
+      // Submit sits at the very bottom, after the navigator, away from the answer buttons.
+      h("div", { class: "submit-bar" },
+        h("span", { class: "muted" }, `已作答 ${answeredCount} / ${s.ids.length} 題`),
+        h("button", { type: "button", class: "btn btn-primary", "data-submit-exam": true, onclick: submitExam }, "交卷")));
   }
 
   function viewExamResult() {
