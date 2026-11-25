@@ -111,7 +111,7 @@ Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
 
 Spec: [../SPEC-hash-routing.md](../SPEC-hash-routing.md)
 
-- [ ] **Task R1: Router logic** (S) · deps: none
+- [x] **Task R1: Router logic** (S) · deps: none
   - Acceptance: `parse` maps every hash in the spec table (including empty, unknown, trailing slash and the module slugs) to a route; `href` is its inverse for all valid routes.
   - Verify: `app/tests/test.html` all green (new `router.test.js`)
   - Files: `app/js/router.js`, `app/tests/router.test.js`, `app/tests/test.html`
