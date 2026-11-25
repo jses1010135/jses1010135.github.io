@@ -159,3 +159,31 @@ Source spec: `SPEC-exam-mode.md` (delta on `SPEC.md`, approved 2026-11-25)
 | The answer state leaks correctness before submission (CSS class or text) | High: defeats the exam | Separate render path for the exam; a test checks there is no is-correct/is-wrong class or 答對/答錯 text before submit |
 | Keyboard shortcuts conflict with the practice handler | Med | The exam view gets its own key branch (←/→ navigate, no Enter-next) |
 | Accidental loss of an unfinished exam | Low | Confirm when leaving; documented as not persisted |
+
+
+---
+
+# Change: 每個功能有自己的網址 (Hash Routing)
+
+Source spec: `SPEC-hash-routing.md` (delta on `SPEC.md` V2, approved 2026-11-25)
+
+## Approach
+- New pure module `app/js/router.js` (`window.ERP.router`): `parse(hash)` and `href(route)`, both tested first.
+- `ui.js`: buttons call `navigate(route, {replace})`, which only changes `location.hash`. A single `hashchange`
+  handler decides what to render. It starts sessions for start-routes, redirects data-less result/review routes,
+  and runs the leave-exam guard (on cancel, restore `#/exam` with `history.replaceState`-free re-assignment and a
+  skip flag). Question-to-question moves keep re-rendering in place, with no hash change.
+- Finishing a round or submitting uses `location.replace`, so 上一頁 skips the finished round.
+- `beforeunload` is active only while an exam is unsubmitted.
+
+## Tasks
+- R1: router parse/href + tests
+- R2: hash-driven navigation in ui.js (routes, redirects, replace on finish, titles)
+- R3: leave-exam guard on 上一頁/URL edits + beforeunload; full acceptance pass; fold into SPEC.md (V3)
+
+## Risks
+| Risk | Impact | Mitigation |
+|---|---|---|
+| A cancelled leave-exam confirm still changes the URL, or loops the confirm | High | One guard in the hashchange handler; restoring `#/exam` sets a skip flag; tested by hand with back button and URL edit |
+| Direct load of `#/exam/result` with no data | Med | Redirect table in the spec, covered by router + manual tests |
+| Regressions in V2 flows | Med | Re-run the V2 walkthrough scripts (practice, drill, notebook, exam scoring) after R2 |

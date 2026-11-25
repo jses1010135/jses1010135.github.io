@@ -104,3 +104,28 @@ Spec: [../SPEC-exam-mode.md](../SPEC-exam-mode.md)
 - [x] All 9 success criteria in SPEC-exam-mode.md met (browser walkthrough: 70 分 → 及格, 68 → 不及格, 15 misses → 錯題本, streak advanced)
 - [x] Regression: pytest 52 pass; browser tests 34/34; practice, drill and 錯題本 unchanged
 - [x] Fold the delta into SPEC.md (bump to V2) and set SPEC-exam-mode.md `Status: implemented`
+
+---
+
+# Change: 每個功能有自己的網址 — tasks
+
+Spec: [../SPEC-hash-routing.md](../SPEC-hash-routing.md)
+
+- [ ] **Task R1: Router logic** (S) · deps: none
+  - Acceptance: `parse` maps every hash in the spec table (including empty, unknown, trailing slash and the module slugs) to a route; `href` is its inverse for all valid routes.
+  - Verify: `app/tests/test.html` all green (new `router.test.js`)
+  - Files: `app/js/router.js`, `app/tests/router.test.js`, `app/tests/test.html`
+
+- [ ] **Task R2: Hash-driven navigation** (M) · deps: R1
+  - Acceptance: every screen change updates the URL and renders from it. 上一頁/下一頁 move between screens and never between questions. Finishing a round or submitting replaces history. Reload and direct load behave as the spec table says. `document.title` is set per screen.
+  - Verify: browser pane walkthrough (back/forward, reload on each route, redirects), plus the regression test page
+  - Files: `app/js/ui.js`, `app/index.html`
+
+- [ ] **Task R3: Exam leave guard and acceptance** (S) · deps: R2
+  - Acceptance: leaving an unsubmitted exam by button, header, 上一頁 or URL edit asks first; cancelling keeps answers and `#/exam`. `beforeunload` fires only during an unsubmitted exam. All 6 spec criteria pass; SPEC.md updated to V3 and the delta marked implemented.
+  - Verify: browser pane walkthrough, pytest 52, browser tests all green
+  - Files: `app/js/ui.js`, `SPEC.md`, `SPEC-hash-routing.md`, `README.md`
+
+### Checkpoint: hash routing done
+- [ ] All 6 success criteria in SPEC-hash-routing.md met
+- [ ] Regression: pytest, browser tests, V2 flows unchanged
