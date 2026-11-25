@@ -28,8 +28,9 @@
   const loaded = ERP.notebook.load(storage);
 
   const state = {
-    view: "home",
+    route: ERP.router.parse(location.hash),
     session: null,
+    fresh: false,       // next route change must start a new round (set by "start" buttons)
     notebook: loaded.notebook,
     notice: loaded.unavailable || storage === memoryStorage
       ? "瀏覽器不允許儲存資料，錯題本只會保留到關閉頁面為止。"
@@ -72,7 +73,7 @@
     const counts = ERP.bank.counts(bankData);
     const imageOnly = bankData.length - counts.all;
     const moduleCard = (module) =>
-      h("button", { type: "button", class: "card", "data-module": module, onclick: () => startPractice(module) },
+      h("button", { type: "button", class: "card", "data-module": module, onclick: () => navigate({ view: "practice", module }, { fresh: true }) },
         h("span", { class: "card-title" }, MODULE_LABEL[module]),
         h("span", { class: "card-meta" }, `${counts[module]} 題 · 隨機出題`));
 
@@ -84,7 +85,7 @@
       h("section", { class: "section" },
         h("h2", null, "抽考"),
         h("div", { class: "cards" },
-          h("button", { type: "button", class: "card card-exam", "data-start-exam": true, onclick: startExam },
+          h("button", { type: "button", class: "card card-exam", "data-start-exam": true, onclick: () => navigate({ view: "exam" }, { fresh: true }) },
             h("span", { class: "card-title" }, "開始抽考"),
             h("span", { class: "card-meta" },
               `${examSize()} 題（${Object.entries(ERP.exam.EXAM_MIX).map(([m, n]) => `${m} ${n}`).join("＋")}）`
@@ -92,12 +93,12 @@
       h("section", { class: "section" },
         h("h2", null, "錯題本"),
         h("div", { class: "cards" },
-          h("button", { type: "button", class: "card card-accent", "data-start-drill": true, onclick: startDrill },
+          h("button", { type: "button", class: "card card-accent", "data-start-drill": true, onclick: () => navigate({ view: "drill" }, { fresh: true }) },
             h("span", { class: "card-title" }, "複習錯題"),
             h("span", { class: "card-meta" }, nb.active.length
               ? `${nb.active.length} 題待複習 · 連續答對 ${ERP.notebook.MASTERY_STREAK} 次即移出`
               : "目前沒有錯題")),
-          h("button", { type: "button", class: "card", "data-nav-notebook": true, onclick: () => go("notebook") },
+          h("button", { type: "button", class: "card", "data-nav-notebook": true, onclick: () => navigate({ view: "notebook" }) },
             h("span", { class: "card-title" }, "查看錯題本"),
             h("span", { class: "card-meta" }, `待複習 ${nb.active.length} 題 · 已掌握 ${nb.mastered.length} 題`)))),
       imageOnly > 0
@@ -138,7 +139,7 @@
     const shortNote = Object.entries(s.shortfall).map(([m, n]) => `${m}少 ${n} 題`).join("、");
     render(
       h("div", { class: "quiz-bar" },
-        h("button", { type: "button", class: "btn btn-ghost", onclick: leaveExam }, "← 回首頁"),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: goHome }, "← 回首頁"),
         h("span", null, `抽考 · 第 ${s.pos + 1} / ${s.ids.length} 題`),
         h("span", { "data-answered": answeredCount }, `已作答 ${answeredCount} / ${s.ids.length}`)),
       shortNote ? h("p", { class: "notice" }, `題庫題數不足（${shortNote}），本次共 ${s.ids.length} 題。`) : null,
@@ -184,13 +185,14 @@
         h("div", { class: "actions" },
           h("button", { type: "button", class: "btn btn-primary", onclick: () => openReview(false) }, "檢討全部"),
           h("button", { type: "button", class: "btn", disabled: !wrong, onclick: () => openReview(true) }, `只看錯題（${wrong}）`),
-          h("button", { type: "button", class: "btn", onclick: startExam }, "再考一次"),
-          h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
+          h("button", { type: "button", class: "btn", onclick: () => navigate({ view: "exam" }, { fresh: true }) }, "再考一次"),
+          h("button", { type: "button", class: "btn", onclick: goHome }, "回首頁"))));
   }
 
   function viewExamReview() {
     const s = state.session;
-    const items = ERP.exam.review(s.result.results, s.reviewWrongOnly);
+    const wrongOnly = state.route.wrongOnly;
+    const items = ERP.exam.review(s.result.results, wrongOnly);
     const reviewItem = (item) => {
       const q = byId[item.id];
       const options = LETTERS.map((letter) => {
@@ -215,10 +217,10 @@
     };
     render(
       h("div", { class: "quiz-bar" },
-        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("exam-result") }, "← 回成績"),
-        h("span", null, s.reviewWrongOnly ? `只看錯題 · ${items.length} 題` : `檢討全部 · ${items.length} 題`),
-        h("button", { type: "button", class: "btn btn-ghost", onclick: () => openReview(!s.reviewWrongOnly) },
-          s.reviewWrongOnly ? "改看全部" : "只看錯題")),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => navigate({ view: "exam-result" }) }, "← 回成績"),
+        h("span", null, wrongOnly ? `只看錯題 · ${items.length} 題` : `檢討全部 · ${items.length} 題`),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => openReview(!wrongOnly) },
+          wrongOnly ? "改看全部" : "只看錯題")),
       items.length
         ? h("ol", { class: "nb-list" }, items.map(reviewItem))
         : h("div", { class: "panel" }, h("p", null, "這次沒有錯題 🎉")));
@@ -254,13 +256,13 @@
     const hasAny = nb.active.length + nb.mastered.length > 0;
     render(
       h("div", { class: "quiz-bar" },
-        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("home") }, "← 回首頁"),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: goHome }, "← 回首頁"),
         h("span", null, `待複習 ${nb.active.length} 題 · 已掌握 ${nb.mastered.length} 題`)),
       h("section", { class: "section" },
         h("h2", null, "錯題本"),
         nb.active.length
           ? h("div", { class: "actions", style: "margin: 0 0 1rem" },
-              h("button", { type: "button", class: "btn btn-primary", onclick: startDrill },
+              h("button", { type: "button", class: "btn btn-primary", onclick: () => navigate({ view: "drill" }, { fresh: true }) },
                 `複習這 ${nb.active.length} 題 →`))
           : null,
         nb.active.length
@@ -269,7 +271,7 @@
               h("p", { class: "big" }, "🎉"),
               h("p", null, "目前沒有錯題"),
               h("div", { class: "actions" },
-                h("button", { type: "button", class: "btn btn-primary", onclick: () => go("home") }, "去練習")))),
+                h("button", { type: "button", class: "btn btn-primary", onclick: goHome }, "去練習")))),
       nb.mastered.length
         ? h("details", { class: "section mastered" },
             h("summary", null, `已掌握（${nb.mastered.length}）`),
@@ -310,7 +312,7 @@
 
     render(
       h("div", { class: "quiz-bar" },
-        h("button", { type: "button", class: "btn btn-ghost", onclick: () => go("home") }, "← 回首頁"),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: goHome }, "← 回首頁"),
         h("span", null, `${s.title} · 第 ${s.pos + 1} / ${s.queue.length} 題`),
         h("span", { class: "score", "aria-label": `答對 ${s.correct} 題，答錯 ${s.wrong} 題` },
           h("span", { class: "good" }, `✔ ${s.correct}`), h("span", { class: "bad" }, `✘ ${s.wrong}`))),
@@ -350,8 +352,8 @@
         h("div", { class: "actions" },
           drill && !remaining ? null
             : h("button", { type: "button", class: "btn btn-primary", onclick: s.restart }, drill ? "再複習一輪" : "再練一輪"),
-          drill ? h("button", { type: "button", class: "btn", onclick: () => go("notebook") }, "查看錯題本") : null,
-          h("button", { type: "button", class: "btn", onclick: () => go("home") }, "回首頁"))));
+          drill ? h("button", { type: "button", class: "btn", onclick: () => navigate({ view: "notebook" }) }, "查看錯題本") : null,
+          h("button", { type: "button", class: "btn", onclick: goHome }, "回首頁"))));
   }
 
   function viewDrillEmpty() {
@@ -361,48 +363,115 @@
         h("h2", null, "目前沒有錯題"),
         h("p", { class: "muted" }, "答錯的題目會自動加入錯題本，之後可以在這裡複習。"),
         h("div", { class: "actions" },
-          h("button", { type: "button", class: "btn btn-primary", onclick: () => go("home") }, "去練習"))));
+          h("button", { type: "button", class: "btn btn-primary", onclick: goHome }, "去練習"))));
   }
 
   function viewError(message) {
     render(h("p", { class: "error", role: "alert" }, message));
   }
 
-  // ---------------------------------------------------------------- actions
+  // ---------------------------------------------------------------- navigation (hash routes)
 
-  function go(view) {
-    state.view = view;
-    if (view === "home") state.session = null;
+  const TITLES = {
+    home: "首頁", practice: "練習", "practice-summary": "練習結果", drill: "複習錯題",
+    "drill-summary": "複習結果", notebook: "錯題本", exam: "抽考", "exam-result": "抽考成績",
+    "exam-review": "抽考檢討",
+  };
+
+  /** Change screen by changing the URL; onRoute() renders whatever the URL says.
+   *  fresh: start a new round even if one is in memory. replace: no new history entry. */
+  function navigate(route, opts) {
+    const o = opts || {};
+    if (o.fresh) state.fresh = true;
+    const target = ERP.router.href(route);
+    if (location.hash === target) return onRoute(); // same URL: hashchange would not fire
+    if (o.replace) location.replace(target);
+    else location.hash = target;
+  }
+
+  function goHome() {
+    navigate({ view: "home" });
+  }
+
+  function examInProgress() {
+    const s = state.session;
+    return state.route.view === "exam" && !!s && s.mode === "exam" && !s.result;
+  }
+
+  function onRoute() {
+    const canonical = ERP.router.href(ERP.router.parse(location.hash));
+    if (location.hash !== canonical) {
+      location.replace(canonical); // unknown or oddly spelled URL: rewrite, then route again
+      return;
+    }
+    const route = ERP.router.parse(location.hash);
+    const fresh = state.fresh;
+    state.fresh = false;
+
+    // Leaving an unsubmitted exam — by button, header, 上一頁 or an edited URL — needs confirmation.
+    if (examInProgress() && route.view !== "exam") {
+      if (!window.confirm("放棄這次抽考？作答內容不會保存。")) {
+        // Put the exam URL back without firing hashchange (which would ask again).
+        history.pushState(null, "", ERP.router.href({ view: "exam" }));
+        return;
+      }
+      state.session = null;
+    }
+
+    state.route = route;
+    const s = state.session;
+    switch (route.view) {
+      case "practice":
+        if (fresh || !s || s.mode !== "practice" || s.module !== route.module || s.finished) startPractice(route.module);
+        break;
+      case "practice-summary":
+        if (!s || s.mode !== "practice" || s.module !== route.module || !s.finished) {
+          return navigate({ view: "practice", module: route.module }, { replace: true, fresh: true });
+        }
+        break;
+      case "drill":
+        if (fresh || !s || s.mode !== "drill" || s.finished) startDrill();
+        break;
+      case "drill-summary":
+        if (!s || s.mode !== "drill" || !s.finished) return navigate({ view: "drill" }, { replace: true, fresh: true });
+        break;
+      case "exam":
+        if (fresh || !s || s.mode !== "exam" || s.result) startExam();
+        break;
+      case "exam-result":
+      case "exam-review":
+        if (!s || s.mode !== "exam" || !s.result) return navigate({ view: "home" }, { replace: true });
+        break;
+      default:
+        break;
+    }
+    document.title = `${TITLES[route.view] || TITLES.home} · 鼎新 GP 練習系統`;
     draw();
+    window.scrollTo(0, 0);
     root.focus();
   }
 
+  // ---------------------------------------------------------------- rounds (called by onRoute only)
+
   function startDrill() {
     const queue = ERP.notebook.drillQueue(state.notebook, byId);
-    if (!queue.length) {
-      state.session = null;
-      return go("drill-empty");
-    }
-    state.session = {
-      mode: "drill",
-      title: "複習錯題",
-      queue, pos: 0, selected: null, correct: 0, wrong: 0,
-      restart: startDrill,
-    };
-    go("quiz");
+    state.session = queue.length
+      ? {
+          mode: "drill", title: "複習錯題", queue, pos: 0, selected: null, correct: 0, wrong: 0, finished: false,
+          restart: () => navigate({ view: "drill" }, { fresh: true }),
+        }
+      : null; // nothing to drill: the drill route shows the empty state
   }
 
   function startPractice(module) {
     const queue = ERP.bank.practiceQueue(bankData, module);
-    if (!queue.length) return go("home"); // nothing practicable in this module
-    state.session = {
-      mode: "practice",
-      title: `練習 · ${MODULE_LABEL[module]}`,
-      queue,
-      pos: 0, selected: null, correct: 0, wrong: 0,
-      restart: () => startPractice(module),
-    };
-    go("quiz");
+    state.session = queue.length
+      ? {
+          mode: "practice", module, title: `練習 · ${MODULE_LABEL[module]}`,
+          queue, pos: 0, selected: null, correct: 0, wrong: 0, finished: false,
+          restart: () => navigate({ view: "practice", module }, { fresh: true }),
+        }
+      : null;
   }
 
   function answer(letter) {
@@ -431,10 +500,16 @@
     return `錯題本：連續答對 ${after.streak} / ${ERP.notebook.MASTERY_STREAK} 次`;
   }
 
+  /** Next question stays on the same URL (no history entry per question). */
   function next() {
     const s = state.session;
     if (!s || s.selected === null) return;
-    if (s.pos + 1 >= s.queue.length) return go("summary");
+    if (s.pos + 1 >= s.queue.length) {
+      s.finished = true;
+      // Replace: 上一頁 from the summary skips the finished round.
+      const summary = s.mode === "drill" ? { view: "drill-summary" } : { view: "practice-summary", module: s.module };
+      return navigate(summary, { replace: true });
+    }
     s.pos++;
     s.selected = null;
     s.notebookNote = null;
@@ -445,9 +520,9 @@
 
   function startExam() {
     const paper = ERP.exam.buildPaper(bankData, ERP.exam.EXAM_MIX);
-    if (!paper.ids.length) return go("home");
-    state.session = { mode: "exam", ids: paper.ids, shortfall: paper.shortfall, answers: {}, pos: 0, result: null };
-    go("exam");
+    state.session = paper.ids.length
+      ? { mode: "exam", ids: paper.ids, shortfall: paper.shortfall, answers: {}, pos: 0, result: null }
+      : null;
   }
 
   function answerExam(letter) {
@@ -465,15 +540,6 @@
     root.focus();
   }
 
-  function examInProgress() {
-    return state.view === "exam" && state.session && state.session.mode === "exam" && !state.session.result;
-  }
-
-  function leaveExam() {
-    if (examInProgress() && !window.confirm("放棄這次抽考？作答內容不會保存。")) return;
-    go("home");
-  }
-
   function submitExam() {
     const s = state.session;
     const unanswered = s.ids.length - Object.keys(s.answers).length;
@@ -481,13 +547,11 @@
     s.result = ERP.exam.score(s.ids, s.answers, byId);
     state.notebook = ERP.exam.applyToNotebook(state.notebook, s.result.results, new Date());
     persist();
-    go("exam-result");
+    navigate({ view: "exam-result" }, { replace: true }); // 上一頁 from the result skips the finished exam
   }
 
   function openReview(onlyWrong) {
-    state.session.reviewWrongOnly = onlyWrong;
-    go("exam-review");
-    window.scrollTo(0, 0);
+    navigate({ view: "exam-review", wrongOnly: onlyWrong });
   }
 
   function removeFromNotebook(id) {
@@ -503,15 +567,25 @@
     draw();
   }
 
+  function inRound() {
+    const v = state.route.view;
+    const s = state.session;
+    return (v === "practice" || v === "drill") && !!s && s.mode === v && !s.finished;
+  }
+
+  /** Render the current route. Session checks mirror onRoute's redirects. */
   function draw() {
-    if (state.view === "quiz" && state.session) viewQuiz();
-    else if (state.view === "summary" && state.session) viewSummary();
-    else if (state.view === "notebook") viewNotebook();
-    else if (state.view === "drill-empty") viewDrillEmpty();
-    else if (state.view === "exam" && state.session) viewExam();
-    else if (state.view === "exam-result" && state.session && state.session.result) viewExamResult();
-    else if (state.view === "exam-review" && state.session && state.session.result) viewExamReview();
-    else viewHome();
+    const v = state.route.view;
+    const s = state.session;
+    if (inRound()) viewQuiz();
+    else if ((v === "practice-summary" || v === "drill-summary") && s && s.finished) viewSummary();
+    else if (v === "drill") viewDrillEmpty();
+    else if (v === "notebook") viewNotebook();
+    else if (examInProgress()) viewExam();
+    else if ((v === "exam-result" || v === "exam-review") && s && s.mode === "exam" && s.result) {
+      if (v === "exam-result") viewExamResult();
+      else viewExamReview();
+    } else viewHome();
     if (state.notice) {
       root.prepend(h("p", { class: "notice", role: "status" }, state.notice, " ",
         h("button", { type: "button", class: "btn btn-ghost small", onclick: dismissNotice }, "知道了")));
@@ -537,7 +611,7 @@
       e.preventDefault();
       return;
     }
-    if (state.view !== "quiz") return;
+    if (!inRound()) return;
     if (letter && state.session.selected === null) {
       e.preventDefault();
       answer(letter);
@@ -547,14 +621,15 @@
     }
   });
 
-  document.querySelector("[data-nav=home]").addEventListener("click", leaveExam);
+  document.querySelector("[data-nav=home]").addEventListener("click", goHome);
+  window.addEventListener("hashchange", onRoute);
 
   // ---------------------------------------------------------------- start
 
   if (!bankData || bankData.length === 0) {
     viewError("找不到題庫（app/data/questions.js）。請先執行 tools/extract.py 產生題庫。");
   } else {
-    draw();
+    onRoute();
   }
 
   ERP.ui = { state }; // exposed for debugging

@@ -116,7 +116,7 @@ Spec: [../SPEC-hash-routing.md](../SPEC-hash-routing.md)
   - Verify: `app/tests/test.html` all green (new `router.test.js`)
   - Files: `app/js/router.js`, `app/tests/router.test.js`, `app/tests/test.html`
 
-- [ ] **Task R2: Hash-driven navigation** (M) · deps: R1
+- [x] **Task R2: Hash-driven navigation** (M) · deps: R1
   - Acceptance: every screen change updates the URL and renders from it. 上一頁/下一頁 move between screens and never between questions. Finishing a round or submitting replaces history. Reload and direct load behave as the spec table says. `document.title` is set per screen.
   - Verify: browser pane walkthrough (back/forward, reload on each route, redirects), plus the regression test page
   - Files: `app/js/ui.js`, `app/index.html`
