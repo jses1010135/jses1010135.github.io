@@ -1,3 +1,16 @@
+# jses1010135.github.io
+
+The home page (`index.html`) forwards to 方塊節奏遊戲 at <https://jses1010135.github.io/cube-game/>.
+The game is built and published from the `cube-game` repo; update it there.
+
+GitHub Pages deploys the root of `main`. `_config.yml` lists the files kept off the site.
+
+The quiz app that used to be here (鼎新 GP 練習系統) was taken down on 2026-12-23. Its app code (`app/`)
+is in git history up to commit `a3e271f`; restore it with `git checkout a3e271f -- app`.
+Everything below describes that retired app.
+
+---
+
 # ERPtestSYS — 鼎新 GP 練習系統
 
 An offline practice app for the 鼎新 GP certification:「ERP 軟體應用－配銷模組」and「共同科目」.

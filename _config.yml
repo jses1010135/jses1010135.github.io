@@ -1,0 +1,8 @@
+# GitHub Pages serves this repo's root. Keep the retired quiz app's files off the site.
+exclude:
+  - README.md
+  - SPEC.md
+  - SPEC-exam-mode.md
+  - SPEC-hash-routing.md
+  - tasks
+  - tools
