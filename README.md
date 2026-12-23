@@ -7,6 +7,7 @@ GitHub Pages deploys the root of `main`. `_config.yml` lists the files kept off 
 
 The quiz app that used to be here (鼎新 GP 練習系統) was taken down on 2026-12-23. Its app code (`app/`)
 is in git history up to commit `a3e271f`; restore it with `git checkout a3e271f -- app`.
+`tools/tests/test_bank_output.py` reads `app/data/questions.js`, so restore `app/` before running the tests.
 Everything below describes that retired app.
 
 ---
